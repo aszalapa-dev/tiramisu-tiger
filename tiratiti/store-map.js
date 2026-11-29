@@ -55,9 +55,9 @@
   mapElement.replaceChildren();
   const placeholder = document.createElement('p');
   placeholder.className = 'map-loading';
-  placeholder.textContent = mapAllowed() ? 'Découvrez les six commerces fictifs sur la carte.' : 'La carte Mapbox est désactivée. Vous pouvez l’autoriser dans vos préférences. Le reste du site reste accessible.';
+  placeholder.textContent = mapAllowed() ? 'Découvrez les six commerces fictifs sur la carte.' : 'Vous pouvez afficher la carte en autorisant son service. La liste des commerces reste accessible sans la carte.';
   mapElement.append(placeholder);
-  let loadButton = addLoadButton(mapAllowed() ? 'Afficher la carte' : 'Choisir pour la carte');
+  let loadButton = addLoadButton('Afficher la carte');
   let resources, pending, map, started = false, observer;
   let automaticTimer = null, nearMap = false, removeAutomaticListeners = () => {};
   const assetLoads = new Map();

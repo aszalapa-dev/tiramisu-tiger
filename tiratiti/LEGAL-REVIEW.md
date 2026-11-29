@@ -77,3 +77,13 @@ Document interne non inclus dans public-files.json et non copié vers dist.
 - Les 12 contrôles de confidentialité existants passent.
 - Build réussi : 856 fichiers, 110,20 Mo. Les 19 fichiers HTML/JS publiables ne contiennent plus l’ancienne adresse de contact ni le bloc provisoire d’identification.
 - Aucun changement de service facultatif ni de finalité : la version du choix de cookies reste 2026-11-14.1.
+
+## Proposition de carte simplifiée — 29 novembre 2026
+
+- Première visite sans choix valide : fenêtre native de consentement dès le chargement de la page, avec « Afficher la carte » et « Continuer sans la carte », de présentation identique. Plus de case Mapbox à chercher.
+- « Plus tard » et Échap ferment la fenêtre sans consentement ni stockage de décision ; une bannière permet de choisir ensuite. Les pages légales restent lisibles sans fenêtre automatique.
+- Les décisions précédentes restent valables, y compris les refus : pas de remise à zéro ni de demande répétée pour pousser à l’acceptation. Version de consentement conservée, puisque les services et les finalités restent identiques ; présentation versionnée par ce commit.
+- Le fournisseur, les identifiants locaux, l’adresse IP, les finalités techniques, les transferts possibles et le retrait sont expliqués avant le choix. Les détails restent accessibles sans acceptation.
+- Le chargement différé de Mapbox reste bloqué jusqu’à un accord explicite. Aucun nouveau fichier média ni service ajouté.
+- Référence revue : https://www.autoriteprotectiondonnees.be/publications/checklist-cookies.pdf
+- Validation : 24 tests ciblés réussis (choix et chargement cartographique), build de 615 fichiers / 97,80 Mo. Aperçu vérifié à 390 px : deux boutons de 54 px, aucun débordement horizontal. Aucun script/style Mapbox avant accord ; carte affichée après accord ; aucun script/style/canevas Mapbox après retrait et rechargement. Refus conservé après rechargement.
