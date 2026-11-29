@@ -60,10 +60,10 @@ Le dossier publié comprend les deux profils d’images ; chaque appareil en uti
 
 Voir [DEPLOIEMENT.md](DEPLOIEMENT.md) pour les paramètres Vercel. Modifier les sources et reconstruire ; ne pas modifier `dist` directement.
 
-## Essai du nouveau motion — 10 novembre 2026
+## Animation précédente rétablie — 29 novembre 2026
 
-L’accueil reprend les 240 images transparentes de l’aperçu fourni (version 14, source eab2ff6). La canette bascule, s’ouvre puis la cuillère prélève une bouchée. Le défilement, les titres, le décor et la transition vers les ingrédients restent ceux du site. Les images sont chargées à la demande, sans charger les anciens flux H.264 dans l’accueil. La vidéo HD du bouton Lire du visualiseur n’est pas nécessaire au défilement.
+L’accueil utilise à nouveau la rotation de la canette et l’ouverture de sa capsule, telles qu’avant l’essai du 10 novembre (commit e991b6b). Les profils vidéo ordinateur/mobile et le repli WebP sont réactivés, avec le poster, le cadrage et la finition de couleur d’origine. Le suivi inertiel du défilement reste actif.
 
-Le cadrage suit les limites de chaque pose et de l’image encore affichée pendant un chargement : le couvercle, la cuillère et leur ombre restent dans le cadre. Six images décodées maximum sur mobile, neuf sur ordinateur. La fiche produit conserve sa rotation à 360 degrés.
+L’essai avec bascule et cuillère est conservé dans assets/motion-trial-20261107 et dans le commit d15bb1d. Ses 240 images et son manifeste sont exclus de public-files.json : ils ne sont ni publiés ni chargés par l’accueil. Le lecteur conserve leur prise en charge si cet essai doit être réactivé ultérieurement.
 
-L’ancienne animation et ses ressources sont conservées. La branche Git backup/hero-before-motion-20261110 conserve le site complet juste avant cet essai ; annuler le commit de cet essai suffit à rétablir l’accueil précédent sans toucher aux autres changements antérieurs.
+La restauration porte uniquement sur l’animation. Les coordonnées, les pages légales, le consentement pour la carte et les autres évolutions du site sont conservés. Ne pas rétablir tout index.html depuis l’ancienne branche de sauvegarde, car cela écraserait ces ajouts.

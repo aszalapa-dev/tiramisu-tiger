@@ -20,7 +20,7 @@ test('legacy sequence dimensions keep their original containment and scale',()=>
   assert.equal(fitSequenceFrame({width:800,height:950},400,500,.8,200),.5);
 });
 
-test('all 240 original alpha poses ship and start with a lightweight poster',()=>{
+test('all 240 trial alpha poses remain archived outside the published site',()=>{
   const root=new URL('../',import.meta.url);
   const published=JSON.parse(fs.readFileSync(new URL('public-files.json',root)));
   assert.equal(manifest.frames.length,240);
@@ -28,7 +28,7 @@ test('all 240 original alpha poses ship and start with a lightweight poster',()=
   let total=0;
   for(const name of manifest.frames){
     const file='assets/motion-trial-20261107/'+name;
-    assert.ok(published.includes(file));
+    assert.ok(!published.includes(file));
     const bytes=fs.readFileSync(new URL(file,root));total+=bytes.length;
     assert.equal(bytes.toString('ascii',12,16),'VP8X');assert.ok(bytes[20]&16);
     assert.equal(bytes.readUIntLE(24,3)+1,960);assert.equal(bytes.readUIntLE(27,3)+1,996);
