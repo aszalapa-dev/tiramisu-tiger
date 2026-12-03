@@ -12,6 +12,20 @@ if (fs.existsSync(output) && fs.lstatSync(output).isSymbolicLink()) {
   throw new Error('Le dossier dist ne doit pas être un lien symbolique.');
 }
 
+// Validate the delivered animation before preparing any output.
+const heroFolders=['hero-hd','hero-hd-sd'];
+for(const folder of heroFolders){
+  const base='assets/'+folder+'/';
+  const manifest=JSON.parse(fs.readFileSync(path.join(root,base,'manifest.json'),'utf8'));
+  if(manifest.frames.length!==337||manifest.framing?.productLock?.frames.length!==337||manifest.crops?.length!==337||manifest.frames[0]!==manifest.frames[186]||!manifest.frames.every(file=>files.includes(path.posix.normalize(base+file))))throw new Error('Animation livrée incomplète : '+folder);
+}
+const videoIndexPath='assets/hero-hd-video/manifest-fluide.json';
+const videoIndex=JSON.stringify(JSON.parse(fs.readFileSync(path.join(root,videoIndexPath),'utf8'))).replace(/</g,'\\u003c');
+const videoIndexTag=/(<script type="application\/json" data-native-video-manifest="assets\/hero-hd-video\/manifest-fluide.json[^"]*">)<\/script>/;
+const page=fs.readFileSync(path.join(root,'index.html'),'utf8');
+if(!videoIndexTag.test(page))throw new Error('Index de la nouvelle animation absent.');
+const indexHTML=page.replace(videoIndexTag,(_,opening)=>opening+videoIndex+'</script>');
+
 let totalBytes = 0;
 for (const file of files) {
   const source = path.resolve(root, file);
@@ -27,7 +41,8 @@ fs.rmSync(output, { recursive: true, force: true });
 for (const file of files) {
   const destination = path.join(output, file);
   fs.mkdirSync(path.dirname(destination), { recursive: true });
-  fs.copyFileSync(path.join(root, file), destination);
+  if(file==='index.html')fs.writeFileSync(destination,indexHTML);
+  else fs.copyFileSync(path.join(root, file), destination);
 }
 console.log(`Tiratiti : ${files.length} fichiers préparés dans dist (${(totalBytes / 1000000).toFixed(2)} Mo).`);
 

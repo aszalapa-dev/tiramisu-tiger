@@ -1,14 +1,36 @@
+import {placeProductFrame} from './hero-dec01/sequence-framing.js?v=delivery-dec03';
+
 const journey=document.querySelector('.journey');
 const scene=document.querySelector('.scene');
 const stream=document.querySelector('.story-stream');
 const stage=document.querySelector('#product-stage');
+const poster=document.querySelector('#poster');
 const ingredients=document.querySelector('#ingredients');
+const heroCaption=document.querySelector('.hero-baseline');
+const heroAction=document.querySelector('.hero-bottom');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const coarse=matchMedia('(pointer: coarse)');
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
 const ease=n=>n*n*(3-2*n);
 let progress=0,target=0,span=1,coverSpan=0,start=0,height=innerHeight,heroHeight=innerHeight,frame=0,lastTime=0;
+let compact=false,earlyTarget=null,measuredWidth=innerWidth;
+let posterRect,turnOffset=0,turnScale=1,turnOrigin=0;
+const [anchorX,anchorY,sourceDiameter,left,right,top,bottom]=poster.dataset.productLock.split(' ').map(Number);
+const posterSource={width:Number(poster.getAttribute('width')),height:Number(poster.getAttribute('height')),
+  framing:{productLock:{uprightTurn:true,frames:[[anchorX,anchorY,sourceDiameter]],left,right,top,bottom}}};
 let userPaused=false,measureDirty=true,pageDirty=true,heroDirty=true;
+// M3 (19/11) : au retour depuis le cache de page, Safari annonce la page avec scrollY = 0 avant de restaurer le
+// defilement (~50 ms). Ne pas suivre cette position transitoire (pose fermee, texte d'ouverture) : attendre la
+// position memorisee a la sortie, 500 ms au plus. M15 (audit C12) : seule la position transitoire du haut de page
+// (scrollY <= 1) est ignoree ; une autre position, restauree decalee ou atteinte au doigt, est suivie aussitot.
+let restoreY=null,restoreDeadline=null;
+addEventListener('pagehide',event=>{restoreY=event?.persisted?scrollY:null;restoreDeadline=null;});
+function restoring(time){
+  if(restoreY===null)return false;
+  if(Math.abs(scrollY-restoreY)<=1||scrollY>1){restoreY=null;return false;}
+  if(time!==undefined){restoreDeadline??=time+500;if(time>restoreDeadline){restoreY=null;return false;}}
+  return true;
+}
 const styleValues=new WeakMap();
 function styleValue(el,name,value,custom=false){
   let values=styleValues.get(el);if(!values){values=new Map();styleValues.set(el,values);}
@@ -52,24 +74,43 @@ movingElements.forEach(el=>motionObserver.observe(el));
 
 
 function measure(){
-  height=innerHeight;
+  height=innerHeight;measuredWidth=innerWidth;
   // Safari's toolbar changes innerHeight during a swipe, while the svh scene
   // keeps its height. Use that same stable geometry for the product timeline.
   heroHeight=scene.clientHeight||height;
   start=journey.getBoundingClientRect().top+scrollY;
-  // The final viewport only holds the scene while the next section covers it.
-  // Exclude that overlap so the existing spin, text and lid timing stay intact.
+  // Complete the turn while the product is still visible above the next panel.
   coverSpan=ingredients?Math.max(0,-parseFloat(getComputedStyle(ingredients).marginTop)||0):0;
   span=Math.max(1,journey.offsetHeight-heroHeight-coverSpan);
   const streamTop=stream.getBoundingClientRect().top;
+  compact=innerWidth<=760||(coarse.matches&&innerWidth<=1024);
+  posterRect=placeProductFrame(posterSource,stage.clientWidth,stage.clientHeight,0,compact,{largerPortrait:compact});
+  turnOffset=0;turnScale=1;
+  turnOrigin=posterRect.y+anchorY*posterRect.height/posterSource.height;
+  if(!reduce.matches&&innerWidth<=760&&heroHeight>=innerWidth*1.25&&heroCaption){
+    const bodyHeight=(top+bottom)*posterRect.diameter;
+    const firstTop=Math.max(heroCaption.getBoundingClientRect().bottom,heroAction?.getBoundingClientRect().bottom||0)-streamTop+22;
+    const available=heroHeight-firstTop-14;
+    if(bodyHeight>0&&available>0){
+      turnScale=Math.min(1,available/bodyHeight);
+      turnOffset=firstTop+top*posterRect.diameter*turnScale-turnOrigin;
+    }
+  }
   for(const block of heroBlocks)block.offset=block.el.getBoundingClientRect().top-streamTop;
   measureDirty=false;heroDirty=true;
 }
 function paintHero(){
+  styleValue(poster,'--can-poster-width',posterRect.width+'px',true);
+  styleValue(poster,'--can-poster-height',posterRect.height+'px',true);
+  styleValue(poster,'--can-poster-left',posterRect.x+'px',true);
+  styleValue(poster,'--can-poster-top',posterRect.y+'px',true);
+  if(!poster.classList.contains('poster-framed'))poster.classList.add('poster-framed');
   const y=progress*span;
   styleValue(stream,'transform',reduce.matches?'none':'translate3d(0,'+(-y).toFixed(2)+'px,0)');
-  const initialY=innerWidth<761||(innerWidth<951&&heroHeight<501)?71:85;
-  styleValue(stage,'--stage-offset-y',((initialY-50)*(1-ease(clamp(progress/.18)))*heroHeight/100).toFixed(2)+'px',true);
+  const approach=1-ease(clamp(progress/.32));
+  styleValue(stage,'--can-turn-origin',turnOrigin.toFixed(2)+'px',true);
+  styleValue(stage,'--can-turn-offset',(turnOffset*approach).toFixed(2)+'px',true);
+  styleValue(stage,'--can-turn-scale',turnScale.toFixed(4),true);
   stage.dataset.progress=String(progress);
   stage.dataset.inputProgress=String(target);
   for(const block of heroBlocks){
@@ -127,13 +168,14 @@ function paintSections(positions){
 }
 function tick(time){
   frame=0;if(document.hidden){lastTime=0;return;}
+  if(restoring(time)){lastTime=0;schedule();return;}
   const dt=Math.min((time-(lastTime||time-16.67))/1000,.05);lastTime=time;
   if(measureDirty)measure();
   target=reduce.matches?0:clamp((scrollY-start)/span);
+  earlyTarget=null;
   if(reduce.matches){progress=0;heroDirty=true;}
-  else if(!userPaused&&(innerWidth<=760||(coarse.matches&&innerWidth<=1024)||document.documentElement.classList.contains('smooth-scrolling'))){
-    // Keep text and page layout attached to native touch scrolling. The can
-    // receives the raw target separately and owns its short visual coast.
+  else if(!userPaused&&(compact||document.documentElement.classList.contains('smooth-scrolling'))){
+    // Keep both the text and product attached to native touch scrolling.
     if(progress!==target){progress=target;heroDirty=true;}
   }
   else if(!userPaused&&Math.abs(target-progress)>.000015){
@@ -153,10 +195,30 @@ function tick(time){
 }
 function schedule(){if(!frame&&!document.hidden)frame=requestAnimationFrame(tick);}
 reduce.addEventListener('change',()=>{progress=0;measureDirty=true;pageDirty=true;heroDirty=true;schedule();});
-addEventListener('scroll',()=>{pageDirty=true;schedule();},{passive:true});
-addEventListener('resize',()=>{measureDirty=true;pageDirty=true;schedule();});
+addEventListener('scroll',()=>{
+  pageDirty=true;
+  // Give the player the latest position before layout and the next paint.
+  // A resize must measure the new scroll span first.
+  if(compact&&!measureDirty&&!document.hidden&&!userPaused&&!reduce.matches&&!restoring()){
+    const inputProgress=clamp((scrollY-start)/span);
+    if(inputProgress!==(earlyTarget??target)){
+      earlyTarget=inputProgress;
+      dispatchEvent(new CustomEvent('tiratiti-input',{detail:{inputProgress}}));
+    }
+  }
+  schedule();
+},{passive:true});
+addEventListener('resize',()=>{
+  height=innerHeight;
+  // iOS can resize the visible viewport as its toolbar retracts. The sticky
+  // scene uses svh, so keep delivering scroll input unless its layout changes.
+  if(!compact||innerWidth!==measuredWidth)measureDirty=true;
+  pageDirty=true;schedule();
+});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTime=0;heroDirty=true;schedule();}});
-new ResizeObserver(()=>{measureDirty=true;pageDirty=true;schedule();}).observe(document.body);
+const sceneResize=new ResizeObserver(()=>{measureDirty=true;pageDirty=true;schedule();});
+for(const element of [journey,scene,stage])sceneResize.observe(element);
+new ResizeObserver(()=>{pageDirty=true;schedule();}).observe(document.body);
 document.fonts.ready.then(()=>{measureDirty=true;pageDirty=true;schedule();});
 schedule();
 

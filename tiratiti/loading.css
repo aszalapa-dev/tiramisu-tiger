@@ -13,3 +13,100 @@
 .flavor-card.classique .card-art .product-packshot-render{filter:var(--classique-color-finish);mix-blend-mode:normal}
 @media(max-width:760px){.header{padding-left:max(5%,env(safe-area-inset-left));padding-right:max(5%,env(safe-area-inset-right))}.menu-button,.nav-cta,.circle-button,.dialog-close,.motion-toggle{min-height:44px}.motion-toggle{min-width:44px}.card-actions .text-link{min-height:44px;display:inline-flex;align-items:center}.floating-actions{bottom:max(15px,env(safe-area-inset-bottom))}.footer-main nav a{padding:9px 0}.dialog-copy{padding-bottom:max(28px,env(safe-area-inset-bottom))}}
 @media(max-width:950px) and (orientation:landscape) and (max-height:500px){.scene{height:100svh;min-height:0}.opening{padding-top:86px}.opening h1{font-size:10svh;line-height:.95;margin:4px 0}.hero-kicker{font-size:8px}.hero-baseline{font-size:12px;position:static;text-align:center}.hero-bottom{position:static;margin-top:8px;text-align:left}.hero-bottom .pill{padding:12px 18px}.product-stage{width:48%;height:62%;left:50%}.scene-index{bottom:15px}.header{height:70px}.wordmark img{max-height:44px;width:auto}}
+
+/* Keep one can size throughout the scroll-linked turn. */
+.product-stage.stable-can {
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  transform: translate3d(-50%, calc(-50% + var(--can-turn-offset, 0px)), 0) scale(calc(var(--can-turn-scale, 1) * var(--stage-exit-scale, 1)));
+  transform-origin: 50% var(--can-turn-origin, 60%);
+}
+.product-stage.stable-can canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.product-stage.stable-can .poster {
+  inset: auto;
+  width: var(--can-poster-width, 100%);
+  max-width: none;
+  height: var(--can-poster-height, 100%);
+  left: var(--can-poster-left, 0px);
+  top: var(--can-poster-top, 14%);
+  transform: none;
+}
+/* Give the first visible mobile paint a centered fit while the page measures. */
+@media (max-width:760px) and (max-aspect-ratio:4/5) and (prefers-reduced-motion:no-preference) {
+  .product-stage.stable-can #poster:not(.poster-framed) {
+    --opening-image-top: calc(215px + 23vw);
+    --opening-image-width: min(91.84vw, 60.8svh, calc((100svh - 14px - var(--opening-image-top)) / .994));
+    width: var(--opening-image-width);
+    height: auto;
+    left: 50%;
+    top: calc(var(--opening-image-top) - var(--opening-image-width) * .099);
+    transform: translateX(-50%);
+  }
+}
+.product-stage.stable-can canvas, .product-stage.stable-can .poster {
+  filter: none;
+  transition: none;
+}
+#hero-detail {
+  position: absolute;
+  z-index: 1;
+  max-width: none;
+  pointer-events: none;
+}
+#hero-detail[hidden] { display: none; }
+.product-stage.stable-can.is-detail canvas { opacity: 0; }
+.product-stage.stable-can.loaded:not(.is-moving) canvas { opacity: 0; }
+.product-stage.stable-can.loaded:not(.is-moving) .poster { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .journey { height: 590svh; }
+}
+@media (max-width:760px) and (prefers-reduced-motion: no-preference) {
+  .journey { height: 540svh; }
+  .final-chapter { top: 208svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .product-stage.stable-can { top: 55svh !important; height: 65svh; }
+}
+
+/* F2 (30/11) : sur iPhone, Safari ne donne la position du defilement a la page que toutes les 100 ms tant que sa barre d'adresse
+   bouge (WebKit 307463) : texte et canette avançaient a 10 images par seconde. Une animation liee au defilement et calculee sur le fil
+   principal (propriete non acceleree) leve cette limite. Aucun effet visible ; inactive sans animation-timeline ou en mouvement reduit. */
+@property --suivi-defilement { syntax: '<number>'; inherits: false; initial-value: 0; }
+@keyframes suivi-defilement { from { --suivi-defilement: 0; } to { --suivi-defilement: 1; } }
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    #scene-status { animation: suivi-defilement linear both; animation-timeline: scroll(root block); }
+  }
+}
+
+/* K2 (01/12) : telephone tourne a l'horizontale. Texte a gauche, canette a droite : elle ne recouvre plus le titre. Le decor remplit la
+   largeur. Le portrait et l'ordinateur ne changent pas. */
+@media (orientation:landscape) and (max-height:500px) and (max-width:1024px) {
+  .scene { overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } /* Safari grossit seul les textes larges en paysage */
+  .scene:before { background-size: cover; }
+  .product-stage.stable-can { left: 72%; }
+  .header .wordmark img, .dealer-header .dealer-logo img { max-height: 52px; }
+  .opening { padding: 92px 46% 0 5%; }
+  .hero-kicker { font-size: 11px; text-align: left; white-space: nowrap; }
+  .opening h1 { font-size: min(6vw, 15.5svh); line-height: .95; text-align: left; margin: 8px 0 10px; }
+  .hero-baseline { font-size: 14px; text-align: left; }
+  .chapter { padding-left: 5%; }
+  .chapter h2, .final-chapter h2 { font-size: min(6vw, 15.5svh); line-height: .95; max-width: 56%; }
+  .final-chapter h2 { line-height: 1.06; }
+}
+@media (orientation:landscape) and (max-height:500px) and (max-width:1024px) and (prefers-reduced-motion:no-preference) {
+  .angle { top: 112svh; } /* ne depasse plus au bas du premier ecran */
+}
+/* au-dela de 760 px de large, la page est plus longue : memes moments du defilement */
+@media (orientation:landscape) and (max-height:500px) and (min-width:761px) and (max-width:1024px) and (prefers-reduced-motion:no-preference) {
+  .angle { top: 122svh; }
+  .final-chapter { top: 232svh; }
+}
+
+/* Keep the layer title aligned with the supplied rotation on portrait phones. */
+@media (max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:no-preference) { .angle { top:90svh; } }

@@ -1,5 +1,9 @@
-import { createRenderedSequence } from './sequence-playback.js?v=original-motion-29';
-import { createScrollPlayhead } from './scroll-playhead.js?v=coast-scroll-01';
+import { createRenderedSequence as createDetailSequence } from './sequence-playback.js?v=original-motion-29';
+import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=delivery-dec03';
+import { createScrollPlayhead } from './hero-dec01/scroll-playhead.js?v=delivery-dec03';
+import { createHeroDetail } from './hero-dec01/hero-detail.js?v=delivery-dec03';
+import { heroFrameProgress, heroFrameCount, heroTurnFrames } from './hero-dec01/hero-motion.js?v=delivery-dec03';
+import { placeProductFrame } from './hero-dec01/sequence-framing.js?v=delivery-dec03';
 
 const stage=document.querySelector('#product-stage');
 const poster=document.querySelector('#poster');
@@ -7,14 +11,55 @@ let canvas=document.querySelector('#pot');
 const button=document.querySelector('#retry-3d');
 const status=document.querySelector('#scene-status');
 const compact=innerWidth<=760||(innerWidth<=1024&&matchMedia('(pointer: coarse)').matches);
-const manifestUrl=compact?'assets/rendered-one-turn-mobile/manifest.json':'assets/rendered-one-turn/manifest.json';
-// Restore the original rotation and opening, with native video and image fallback.
-const videoManifestUrl=compact?'assets/rendered-video-mobile/manifest.json':'assets/rendered-video-desktop/manifest.json';
+// M4 (19/11) : en mouvement reduit, seule l'affiche est montree ; aucun lecteur n'est cree et rien n'est telecharge.
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const detailManifestUrl=compact?'assets/rendered-one-turn-mobile/manifest.json':'assets/rendered-one-turn/manifest.json';
+const search = window.location?.search;
+const dataSaver = window.navigator?.connection?.saveData === true;
+const query = new URLSearchParams(search);
+const forceHD = query.get('motion')==='hd';
+const hdPreview = forceHD||(!dataSaver&&query.get('motion')!=='sd');
+// Rendus HD du 18/11 : poses de 650 px de diametre ; profil 500 px pour l'economie de donnees et ?motion=sd.
+// M5 (19/11) : sur ordinateur, le lecteur d'images limite la densite a 1,5 ; les poses 500 px suffisent tant que la
+// canette affichee mesure au plus 520 px physiques (portables, ecrans 1080p). Les poses 650 px restent pour le
+// mobile (densite x3, images d'arret, repli) et pour les grands ecrans a haute densite.
+function needsHDPoses(){
+  if(forceHD||compact)return true;
+  const lock={uprightTurn:true,frames:[[0,0,1]],left:.502,right:.502,top:.795,bottom:.795};
+  const fit=placeProductFrame({width:1,height:1,framing:{productLock:lock}},stage?.clientWidth||0,stage?.clientHeight||0,0,false);
+  return (fit?.diameter||0)*Math.min(window.devicePixelRatio||1,1.5)>520;
+}
+const heroManifestUrl=hdPreview&&needsHDPoses()?'assets/hero-hd/manifest.json?v=hd-1':'assets/hero-hd-sd/manifest.json?v=hd-1';
+const reader=query.get('lecteur');
+const videoManifestUrl=compact&&hdPreview&&reader!=='images'&&reader!=='hd'
+  ? `assets/hero-hd-video/manifest${reader==='video'?'':'-fluide'}.json?v=p1-1`
+  : undefined;
+const trace=window.TiratitiTrace?.record;
+const detailImage=document.querySelector('#hero-detail');
+const heroDetail=videoManifestUrl&&detailImage&&createHeroDetail({
+  stage,image:detailImage,manifestUrl:heroManifestUrl,trace,
+  compact,firstIndex:heroTurnFrames,
+});
+const seekDetail=progress=>heroDetail?.seek(Math.round(progress*(heroFrameCount-1)),progress);
+if(heroDetail||trace){
+  const trackTouch=event=>{
+    trace?.('touch',event.type,event.touches.length);
+    heroDetail?.setTouching(event.touches.length>0);
+  };
+  for(const type of ['touchstart','touchend','touchcancel'])addEventListener(type,trackTouch,{passive:true});
+}
 let hero,attempt=0,dialogPlayer,dialogToken=0;
+// M14 (audit C11) : chaque nouveau demarrage du hero recoit un canvas neuf (un canvas deja lie en 2D par le lecteur
+// d'images ferait echouer le lecteur video a coup sur et consommerait sa relance unique).
+let canvasUsed=false;
 let renderedProgress=Number(stage.dataset.inputProgress??stage.dataset.progress??0);
 let sceneVisible=true,eventPaused=false,resumeFrame=null;
 const playhead=createScrollPlayhead({initialProgress:renderedProgress,onProgress:progress=>{
-  renderedProgress=progress;hero?.render(progress);
+  renderedProgress=progress;
+  const frameProgress=heroFrameProgress(progress);
+  trace?.('input',Math.round(frameProgress*(heroFrameCount-1)));
+  seekDetail(frameProgress);
+  hero?.render(frameProgress);
 }});
 const canAnimate=()=>!document.hidden&&sceneVisible&&!eventPaused;
 function cancelResume(){
@@ -23,7 +68,9 @@ function cancelResume(){
 }
 document.addEventListener?.('visibilitychange',()=>{
   cancelResume();
-  if(!canAnimate()){playhead.suspend();return;}
+  const active=canAnimate();
+  heroDetail?.setActive(active);
+  if(!active){playhead.suspend();return;}
   // The page measures its restored scroll position first. Resume at that fresh
   // target instead of playing a hidden interval or showing the old pose.
   if(window.requestAnimationFrame)resumeFrame=window.requestAnimationFrame(()=>{
@@ -36,7 +83,9 @@ if(window.IntersectionObserver){
     const entry=entries.find(item=>item.target===stage);
     if(!entry||entry.isIntersecting===sceneVisible)return;
     sceneVisible=entry.isIntersecting;
-    if(!canAnimate()){cancelResume();playhead.suspend();}
+    const active=canAnimate();
+    heroDetail?.setActive(active);
+    if(!active){cancelResume();playhead.suspend();}
     else if(resumeFrame===null)playhead.resume();
   },{rootMargin:'80px'}).observe(stage);
 }
@@ -46,38 +95,81 @@ window.TiratitiLoading={stage(){},finish(){}};
 
 function startHero(){
   const token=++attempt;
-  hero?.dispose();button.hidden=true;canvas.hidden=false;
+  trace?.('player:start',token);
+  stage.classList.remove('is-moving');
+  heroDetail?.reset();
+  hero?.dispose();
+  if(canvasUsed&&typeof canvas.cloneNode==='function'&&typeof canvas.replaceWith==='function'){
+    const fresh=canvas.cloneNode(false);
+    delete fresh.dataset.frame;delete fresh.dataset.renderBackend;delete fresh.dataset.renderMode;delete fresh.dataset.decoderMode;
+    canvas.replaceWith(fresh);canvas=fresh;
+  }
+  canvasUsed=true;
+  button.hidden=true;canvas.hidden=false;
   stage.setAttribute('aria-busy','true');
   status.textContent='Préparation de l’animation de la canette.';
-  hero=createRenderedSequence({canvas,manifestUrl,videoManifestUrl,referenceElement:poster,
-    onLayout:layout=>{if(token===attempt)canvas.classList.toggle('video-overscan',Boolean(layout));},
-    onCanvas:next=>{canvas=next;canvas.classList.remove('video-overscan');},
-    onFallback(){if(token===attempt)stage.classList.remove('loaded');},
+  hero=createRenderedSequence({canvas,manifestUrl:heroManifestUrl,videoManifestUrl,trace,cacheLimit:compact?10:9,
+    directScroll:compact,productPoster:poster,lockProductSize:true,pixelDensityLimit:compact&&hdPreview?3:1.5,
+    onCanvas(next){canvas=next;},
+    onFallback({keptFrame=false}={}){
+      if(token!==attempt)return;
+      trace?.('player:fallback',keptFrame);
+      heroDetail?.reset();
+      // M2 : si la derniere pose reste affichee pendant le chargement des images, l'affiche (canette fermee) ne revient pas.
+      if(!keptFrame){stage.classList.remove('loaded');stage.classList.remove('is-moving');}
+      stage.setAttribute('aria-busy','true');
+    },
+    onPresent(index){
+      if(token!==attempt)return;
+      trace?.('pose:drawn',index);
+      stage.classList.toggle('is-moving',index>0);
+      if(canvas.dataset.renderBackend==='video'&&canAnimate())heroDetail?.present(index);
+    },
     onReady(){
       if(token!==attempt)return;
       stage.classList.add('loaded');stage.setAttribute('aria-busy','false');
       canvas.dataset.renderMode='blender';
-      status.textContent='Faites défiler pour faire tourner la canette et l’ouvrir.';
+      trace?.('player:ready',canvas.dataset.renderBackend);
+      status.textContent='Faites défiler pour faire tourner la canette, l’ouvrir et plonger la cuillère.';
     },
     onError(){
       if(token!==attempt)return;
-      stage.classList.remove('loaded');stage.setAttribute('aria-busy','false');
+      trace?.('player:error');
+      heroDetail?.reset();
+      stage.classList.remove('loaded');stage.classList.remove('is-moving');stage.setAttribute('aria-busy','false');
       button.hidden=false;button.textContent='Relancer l’animation ↻';
       status.textContent='La photo reste disponible. Vous pouvez relancer l’animation.';
     }
   });
   hero.ready.catch(()=>{});
-  hero.render(renderedProgress);
+  const frameProgress=heroFrameProgress(renderedProgress);
+  seekDetail(frameProgress);
+  hero.render(frameProgress);
+}
+function holdPoster(){
+  attempt++;trace?.('player:hold');
+  hero?.dispose();hero=null;heroDetail?.reset();
+  stage.classList.remove('loaded');stage.classList.remove('is-moving');stage.setAttribute('aria-busy','false');
+  canvas.hidden=true;button.hidden=true;status.textContent='';
 }
 button.addEventListener('click',startHero);
+addEventListener('tiratiti-input',event=>{
+  const next=event.detail.inputProgress;
+  if(compact&&canAnimate()&&next!==renderedProgress)playhead.set(next,{immediate:true});
+});
 addEventListener('tiratiti-scroll',event=>{
   const detail=event.detail,wasPaused=eventPaused;
   eventPaused=Boolean(detail.paused&&!detail.reduced);
-  if(!canAnimate()){cancelResume();playhead.suspend();}
-  playhead.set(detail.reduced?0:(detail.inputProgress??detail.progress),{immediate:Boolean(detail.reduced)});
+  const active=canAnimate();
+  heroDetail?.setActive(active);
+  if(!active){cancelResume();playhead.suspend();}
+  const next=detail.reduced?0:(detail.inputProgress??detail.progress);
+  if(!compact||!active||wasPaused||next!==renderedProgress){
+    playhead.set(next,{immediate:compact||Boolean(detail.reduced)});
+  }
   if(wasPaused&&!eventPaused&&canAnimate()&&resumeFrame===null)playhead.resume();
 });
-addEventListener('online',()=>{if(!button.hidden)startHero();});
+addEventListener('online',()=>{if(!button.hidden&&!reduceMotion.matches)startHero();});
 
 // The product detail reuses the same native Blender materials and rotation.
 addEventListener('tiratiti-flavor',event=>{
@@ -120,11 +212,14 @@ addEventListener('tiratiti-flavor',event=>{
   detailCanvas.addEventListener('keydown',e=>{
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-.025:.025);}
   });
-  dialogPlayer=createRenderedSequence({canvas:detailCanvas,manifestUrl,fixedScale:true,
+  dialogPlayer=createDetailSequence({canvas:detailCanvas,manifestUrl:detailManifestUrl,fixedScale:true,
     onReady(){if(token===dialogToken)photo.hidden=true;},
     onError(){if(token===dialogToken){photo.hidden=false;detailCanvas.hidden=true;hint.textContent='La photo du produit reste disponible.';}}
   });
   dialogPlayer.ready.catch(()=>{});
 });
 addEventListener('tiratiti-dialog-close',()=>{dialogToken++;dialogPlayer?.dispose();dialogPlayer=null;});
-if(stage&&poster)startHero();
+if(stage&&poster){
+  if(reduceMotion.matches)holdPoster();else startHero();
+  reduceMotion.addEventListener?.('change',()=>{if(reduceMotion.matches)holdPoster();else if(!hero)startHero();});
+}
