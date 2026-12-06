@@ -242,12 +242,12 @@ footer{padding:45px 2.2% 22px;background:var(--deep-brown);color:var(--gold)}.fo
  .opening{padding-top:124px}
 }
 
-/* Hold the completed 3D scene behind the incoming ingredients panel. */
+/* Hold the completed 3D scene behind the next section. */
 .product-stage{transform:translate(-50%,-50%) scale(var(--stage-exit-scale,1));transform-origin:50% 58%}
 @media(prefers-reduced-motion:no-preference){
  .js .product-stage{top:50%;--stage-offset-y:35svh;transform:translate3d(-50%,calc(-50% + var(--stage-offset-y)),0) scale(var(--stage-exit-scale,1))}
  .journey{height:530svh;z-index:0}
- .journey + .inside{position:relative;z-index:1;margin-top:-100svh}
+ .journey + section{position:relative;z-index:1;margin-top:-100svh}
 }
 @media(max-width:760px) and (prefers-reduced-motion:no-preference){
  .js .product-stage{--stage-offset-y:21svh}

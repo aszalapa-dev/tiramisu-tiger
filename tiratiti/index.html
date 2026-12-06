@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-tiratiti14.png?v=mascotte-25">
 <link rel="preload" as="image" href="assets/hero-hd/poster.webp?v=5d486ba3adc719fc" fetchpriority="high">
 <link rel="modulepreload" href="loading.js?v=delivery-dec03">
-<link rel="modulepreload" href="interface.js?v=home-title-only">
+<link rel="modulepreload" href="interface.js?v=story-first">
 <link rel="modulepreload" href="hero-dec01/hero-motion.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/hero-detail.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/sequence-assets.js?v=delivery-dec03">
@@ -22,7 +22,7 @@
 <link rel="preload" as="font" href="assets/fonts/InterTight-Black.woff2" type="font/woff2" crossorigin>
 
 
-<link rel="stylesheet" href="redesign.css?v=ingredients-clean"><link rel="stylesheet" href="site-interactions.css?v=photo-25">
+<link rel="stylesheet" href="redesign.css?v=story-first"><link rel="stylesheet" href="site-interactions.css?v=photo-25">
 <link rel="stylesheet" href="loading.css?v=home-title-only">
 <link rel="stylesheet" href="home-map.css?v=balanced-map-27">
 <script defer src="privacy.js?v=map-choice-29"></script>
@@ -45,7 +45,7 @@
 <symbol id="ingredient-cafe" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="18" cy="19" rx="10" ry="14" transform="rotate(30 18 19)"/><path d="M24 7c-12 5-1 15-12 24"/><path d="M30 18c6-1 11 3 11 9 0 9-8 16-15 16-6 0-10-5-9-10M37 22c-12 3-3 12-15 16"/></g></symbol>
 <symbol id="ingredient-cacao" viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M23 11c-5-5-11-5-16-2 3 6 9 8 16 2Zm0 0 3-6M23 13C7 20 7 32 24 42c17-10 17-22-1-29ZM23 13c-7 10-7 19 1 29M23 13c7 10 8 19 1 29M23 17l1 21"/></g></symbol>
 </defs></svg>
-<a class="skip" href="#ingredients">Aller au contenu</a>
+<a class="skip" href="#histoire">Aller au contenu</a>
 <header class="header">
 <nav class="desktop-nav" aria-label="Navigation principale"><a href="#histoire">L'histoire</a><a href="#parfums">Les goûts</a><a href="#ou-nous-trouver">Où nous trouver</a></nav>
 <button class="menu-button" data-menu-toggle aria-label="Ouvrir le menu" aria-haspopup="dialog">Menu <span>☰</span></button>
@@ -61,8 +61,13 @@
 <section class="scroll-panel chapter final-chapter"><h2 class="text-textured" data-reveal>PRÉPARE<br>TA CUILLÈRE</h2></section>
 </div>
 <div class="product-stage stable-can" id="product-stage"><img id="poster" class="poster" src="assets/hero-hd/poster.webp?v=5d486ba3adc719fc" alt="Canette Tiratiti Le Classique" width="1040" height="1235" data-product-lock="520 619.45 650 .502 .502 .795 .795" fetchpriority="high" decoding="async"><canvas id="pot" aria-label="Tour de la canette Tiratiti, ouverture et cuillère au défilement" role="img"></canvas><img id="hero-detail" alt="" aria-hidden="true" decoding="async" fetchpriority="low" hidden></div>
-<a class="scroll-cue" href="#ingredients" aria-label="Découvrir les ingrédients">↓</a>
+<a class="scroll-cue" href="#histoire" aria-label="Découvrir l’histoire">↓</a>
 <button class="scene-retry" id="retry-3d" hidden>Relancer l’animation ↻</button><span class="sr-only" id="scene-status" role="status" aria-live="polite"></span>
+</div></section>
+<section class="craft section grain" id="histoire" aria-labelledby="story-title"><div class="craft-heading"><h2 id="story-title" data-reveal>MON TIRAMISU<br>PRÉFÉRÉ N’AVAIT<br>PAS D’ÉTIQUETTE</h2><div class="craft-story"><p>C’était celui que je préparais avec ma Nona, depuis tout petit. Un goût que je cherchais souvent ailleurs, sans vraiment le retrouver.</p><p>Alors j’ai décidé de partager le nôtre.</p><p>Aujourd’hui, je prépare mes tiramisus à la main, en province de Liège. Et cette fois, ils ont une étiquette.</p><p class="story-signature">Timoty</p></div></div><div class="craft-cards">
+<figure class="craft-card" data-tilt="3"><figcaption><span>01</span>La crème prend forme.</figcaption><div class="craft-image"><img src="assets/da/atelier-creme.webp?v=atelier-11" alt="Préparation de la crème au batteur à l'atelier" width="1536" height="1024" loading="lazy" decoding="async"></div></figure>
+<figure class="craft-card" data-tilt="-3"><figcaption><span>02</span>Les biscuits prennent le café.</figcaption><div class="craft-image"><img src="assets/da/atelier-cafe.webp?v=atelier-11" alt="Un boudoir trempé dans le café" width="1536" height="1024" loading="lazy" decoding="async"></div></figure>
+<figure class="craft-card" data-tilt="2"><figcaption><span>03</span>Chaque couche, à la main.</figcaption><div class="craft-image"><img src="assets/da/atelier-montage.webp?v=atelier-11" alt="Montage des tiramisus à la poche à douille" width="1536" height="1024" loading="lazy" decoding="async"></div></figure>
 </div></section>
 <section class="inside" id="ingredients" aria-labelledby="inside-title"><div class="inside-copy"><h2 id="inside-title" data-reveal>ET DEDANS<br>ÇA DONNE QUOI ?</h2><p class="inside-intro">DU MASCARPONE. PAS DE CHANTILLY.</p><p class="recipe-context">Dans Le Classique :</p><ol class="ingredient-list" data-ingredient-scroll>
 <li><span class="ingredient-illustration" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><use href="#ingredient-cream"/></svg></span><div><h3>La crème au mascarpone</h3><p>Légère, aérée, onctueuse.</p></div></li>
@@ -70,11 +75,6 @@
 <li><span class="ingredient-illustration" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><use href="#ingredient-cafe"/></svg></span><div><h3>Le café</h3><p>Présent, tout en douceur.</p></div></li>
 <li><span class="ingredient-illustration" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><use href="#ingredient-cacao"/></svg></span><div><h3>Le cacao</h3><p>Le voile final.</p></div></li>
 </ol></div><div class="inside-art inside-photo"><img src="assets/photos/canette-bleue.webp" alt="Les couches de crème et de biscuits dans une canette de tiramisu" width="1100" height="1100" loading="lazy" decoding="async"></div></section>
-<section class="craft section grain" id="histoire" aria-labelledby="story-title"><div class="craft-heading"><h2 id="story-title" data-reveal>MON TIRAMISU<br>PRÉFÉRÉ N’AVAIT<br>PAS D’ÉTIQUETTE</h2><div class="craft-story"><p>C’était celui que je préparais avec ma Nona, depuis tout petit. Un goût que je cherchais souvent ailleurs, sans vraiment le retrouver.</p><p>Alors j’ai décidé de partager le nôtre.</p><p>Aujourd’hui, je prépare mes tiramisus à la main, en province de Liège. Et cette fois, ils ont une étiquette.</p><p class="story-signature">Timoty</p></div></div><div class="craft-cards">
-<figure class="craft-card" data-tilt="3"><figcaption><span>01</span>La crème prend forme.</figcaption><div class="craft-image"><img src="assets/da/atelier-creme.webp?v=atelier-11" alt="Préparation de la crème au batteur à l'atelier" width="1536" height="1024" loading="lazy" decoding="async"></div></figure>
-<figure class="craft-card" data-tilt="-3"><figcaption><span>02</span>Les biscuits prennent le café.</figcaption><div class="craft-image"><img src="assets/da/atelier-cafe.webp?v=atelier-11" alt="Un boudoir trempé dans le café" width="1536" height="1024" loading="lazy" decoding="async"></div></figure>
-<figure class="craft-card" data-tilt="2"><figcaption><span>03</span>Chaque couche, à la main.</figcaption><div class="craft-image"><img src="assets/da/atelier-montage.webp?v=atelier-11" alt="Montage des tiramisus à la poche à douille" width="1536" height="1024" loading="lazy" decoding="async"></div></figure>
-</div></section>
 <section class="packaging section grain" id="le-pot" aria-labelledby="experience-title"><div class="packaging-heading"><p class="eyebrow">La canette mode d’emploi</p><h2 id="experience-title" data-reveal>OUVRE<br>PLONGE SAVOURE</h2></div><div class="packaging-benefits">
 <article><h3><span class="benefit-icon" aria-hidden="true">01</span>OUVRE</h3><p>Le couvercle se retire entièrement. Place à ta cuillère.</p><div class="benefit-image"><img src="assets/photos/geste-ouverture.webp" alt="Une main saisit le couvercle de la canette" width="1200" height="800" loading="lazy" decoding="async"></div></article>
 <article><h3><span class="benefit-icon" aria-hidden="true">02</span>PLONGE</h3><p>Va chercher la crème et les biscuits dans la même bouchée.</p><div class="benefit-image"><img src="assets/photos/couches-classique.webp" alt="Gros plan sur la crème au mascarpone et les biscuits imbibés" width="1200" height="800" loading="lazy" decoding="async"></div></article>
@@ -92,5 +92,5 @@
 <footer><div class="footer-main"><a class="footer-logo" href="#accueil" aria-label="Tiratiti, accueil"><img src="assets/logo-full-white.png" alt="Tiratiti — homemade tiramisu" width="686" height="571"></a><nav aria-label="Navigation de pied de page"><a href="#histoire">L'histoire</a><a href="#parfums">Les goûts</a><a href="#ou-nous-trouver">Où nous trouver</a><a href="#le-pot">La canette</a><a href="revendeurs.html#contact">Devenir revendeur</a><a href="#evenements">Pour vos événements</a></nav><div class="footer-signoff"><a href="#accueil" aria-label="Revenir en haut de page" title="Haut de page">↑</a></div></div><div class="footer-bottom"><span>2026 © TIRATITI</span><span>TIRAMISU ARTISANAL · PROVINCE DE LIÈGE</span><a href="#accueil">ENCORE UNE CUILLÈRE ?</a></div><nav class="legal-links" aria-label="Informations légales"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité</a><a href="cookies.html">Cookies</a><button type="button" data-privacy-open>Gérer mes cookies</button></nav><noscript><p>JavaScript est désactivé : la carte externe reste bloquée. Pour supprimer vos préférences, utilisez les réglages de votre navigateur.</p></noscript></footer>
 <aside class="floating-actions" aria-label="Accès rapides"><a href="#ou-nous-trouver" aria-label="Trouver nos revendeurs"><svg class="icon" aria-hidden="true"><use href="#icon-location"/></svg></a></aside>
 <dialog id="flavor-dialog" aria-labelledby="dialog-title"><button class="dialog-close" aria-label="Fermer la fiche" autofocus>✕</button><div class="dialog-visual" id="dialog-visual"></div><div class="dialog-copy"><p class="eyebrow">Tiratiti · les goûts</p><h2 id="dialog-title">Le Classique</h2><p id="dialog-description"></p><p class="drag-hint">Glisse sur la canette pour la faire tourner.</p><a class="pill" href="#ou-nous-trouver">Où nous trouver</a><button class="text-link dialog-close-text">Continuer la découverte</button></div></dialog>
-<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=home-title-only"></script><script src="site-interactions.js?v=shared-navigation-26" defer></script><script type="module" src="loading.js?v=delivery-dec03"></script>
+<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=story-first"></script><script src="site-interactions.js?v=shared-navigation-26" defer></script><script type="module" src="loading.js?v=delivery-dec03"></script>
 <script src="heading-scroll.js?v=later-31" defer></script></body></html>

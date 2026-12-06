@@ -22,12 +22,12 @@ function page({width=390,height=700,reduced=false,coarse=true}={}){
       getBoundingClientRect(){operations.push({type:'read',id});return {top:-context.scrollY,height:700};}
     };
   }
-  const journey=element('journey'),scene=element('scene'),stream=element('stream'),stage=element('stage'),ingredients=element('ingredients'),decoration=element('decoration'),heroTitle=element('hero-title'),poster=element('poster');
+  const journey=element('journey'),scene=element('scene'),stream=element('stream'),stage=element('stage'),decoration=element('decoration'),heroTitle=element('hero-title'),poster=element('poster');
   heroTitle.getBoundingClientRect=()=>({bottom:274-context.scrollY});
   poster.getAttribute=posterAttribute;poster.dataset.productLock=posterAttribute('data-product-lock');
   stage.clientWidth=width;stage.clientHeight=height;
-  journey.offsetHeight=3290;scene.clientHeight=700;scene.offsetHeight=700;
-  const nodes={'.journey':journey,'.scene':scene,'.story-stream':stream,'#product-stage':stage,'#poster':poster,'#ingredients':ingredients,'.opening h1':heroTitle};
+  journey.nextElementSibling=element('story');journey.offsetHeight=3290;scene.clientHeight=700;scene.offsetHeight=700;
+  const nodes={'.journey':journey,'.scene':scene,'.story-stream':stream,'#product-stage':stage,'#poster':poster,'.opening h1':heroTitle};
   const media={matches:reduced,addEventListener:(name,fn)=>listen('reduce:'+name,fn)};
   const document={hidden:false,body:element('body'),documentElement:{classList:classes()},fonts:{ready:new Promise(()=>{})},
     querySelector:selector=>nodes[selector],querySelectorAll:()=>[decoration],addEventListener:listen};

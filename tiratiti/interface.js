@@ -5,7 +5,7 @@ const scene=document.querySelector('.scene');
 const stream=document.querySelector('.story-stream');
 const stage=document.querySelector('#product-stage');
 const poster=document.querySelector('#poster');
-const ingredients=document.querySelector('#ingredients');
+const nextSection=journey.nextElementSibling;
 const heroTitle=document.querySelector('.opening h1');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const coarse=matchMedia('(pointer: coarse)');
@@ -79,7 +79,7 @@ function measure(){
   heroHeight=scene.clientHeight||height;
   start=journey.getBoundingClientRect().top+scrollY;
   // Complete the turn while the product is still visible above the next panel.
-  coverSpan=ingredients?Math.max(0,-parseFloat(getComputedStyle(ingredients).marginTop)||0):0;
+  coverSpan=nextSection?Math.max(0,-parseFloat(getComputedStyle(nextSection).marginTop)||0):0;
   span=Math.max(1,journey.offsetHeight-heroHeight-coverSpan);
   const streamTop=stream.getBoundingClientRect().top;
   compact=innerWidth<=760||(coarse.matches&&innerWidth<=1024);
