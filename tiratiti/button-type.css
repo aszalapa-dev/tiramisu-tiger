@@ -7,3 +7,16 @@
 .footer-main nav,.dealer-footer nav{font-family:Arial,sans-serif;font-size:15px;line-height:1.5;letter-spacing:.025em}
 @media(min-width:901px) and (max-width:1100px){.header nav a,.header nav button,.header-actions>a{font-size:13px;padding:12px 11px}.header nav{gap:6px}}
 @media(max-width:760px){.header .menu-button,.header .nav-cta{font-size:13px;padding:11px 10px}.pill,.dealer-header>.pill,.professional .pill,.hero-bottom .pill{font-size:15px;max-width:100%;padding:15px 20px}.dealer-header{grid-template-columns:1fr auto;gap:18px}.dealer-header .dealer-logo{grid-column:2;grid-row:1}.dealer-header>.pill{grid-column:1/-1;grid-row:2;justify-self:stretch}.dealer-header .back-home{text-align:left}}
+@media (max-width: 900px) {
+  .header .menu-button,
+  .header .contact-cta {
+    width: min(100%, 116px);
+    height: 46px;
+    min-height: 46px;
+    padding: 5px;
+    font-size: 12px;
+    line-height: 1.15;
+    letter-spacing: .025em;
+  }
+  .header .menu-button { gap: 7px; }
+}
