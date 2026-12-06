@@ -48,8 +48,9 @@
 .home-map .dealer-layout .map-frame.is-expanded #dealer-map{height:100dvh}
 @media(max-width:760px){
  .dealer-layout{grid-template-columns:minmax(0,1fr);gap:15px}
- .dealer-sidebar{height:280px}
+ .dealer-sidebar{height:auto}
  .dealer-list-heading{padding:17px 18px 14px}
- .dealer-card{padding:18px}
+ .dealer-list{--dealer-row-height:132px;max-height:calc(3 * var(--dealer-row-height))}
+ .dealer-card{min-height:var(--dealer-row-height);padding:16px 18px}
  .home-map .dealer-layout #dealer-map{height:390px}
 }
