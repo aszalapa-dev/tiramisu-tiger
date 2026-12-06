@@ -9,7 +9,7 @@ const {placeProductFrame}=require('../hero-dec01/sequence-framing.js');
 const openingImage=fs.readFileSync(path.join(sourceRoot,'index.html'),'utf8').match(/<img id="poster"[^>]*>/)[0];
 const posterAttribute=name=>openingImage.match(new RegExp(`${name}="([^"]+)"`))[1];
 
-function page({width=390,height=700,reduced=false,coarse=true}={}){
+function page({width=390,height=700,reduced=false,coarse=true,ingredientList=false}={}){
   const events=new Map(),frames=new Map(),operations=[],observers=[],resizeObservers=[],scrollEvents=[],inputEvents=[];let frameId=0,time=0;
   const listen=(name,fn)=>{if(!events.has(name))events.set(name,[]);events.get(name).push(fn);};
   const classes=()=>({values:new Set(),add(name){this.values.add(name);},contains(name){return this.values.has(name);}});
@@ -23,6 +23,11 @@ function page({width=390,height=700,reduced=false,coarse=true}={}){
     };
   }
   const journey=element('journey'),scene=element('scene'),stream=element('stream'),stage=element('stage'),decoration=element('decoration'),heroTitle=element('hero-title'),poster=element('poster');
+  if(ingredientList){
+    decoration.hasAttribute=name=>name==='data-ingredient-scroll';
+    decoration.children=[element('mascarpone'),element('eggs'),element('biscuits')];
+    decoration.getBoundingClientRect=()=>({top:650-context.scrollY,height:300});
+  }
   heroTitle.getBoundingClientRect=()=>({bottom:274-context.scrollY});
   poster.getAttribute=posterAttribute;poster.dataset.productLock=posterAttribute('data-product-lock');
   stage.clientWidth=width;stage.clientHeight=height;
@@ -38,7 +43,7 @@ function page({width=390,height=700,reduced=false,coarse=true}={}){
     addEventListener:listen,dispatchEvent:event=>{if(event.type==='tiratiti-scroll')scrollEvents.push(event.detail);if(event.type==='tiratiti-input')inputEvents.push(event.detail);},CustomEvent:class{constructor(name,options){this.type=name;this.detail=options.detail;}},
     requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id)};
   vm.runInNewContext(source,context,{filename:'interface.js'});
-  const p={context,stage,scene,poster,scrollEvents,inputEvents,journey,stream,operations,frames,
+  const p={context,stage,scene,poster,decoration,scrollEvents,inputEvents,journey,stream,operations,frames,
     fire(name,detail){for(const fn of events.get(name)||[])fn({detail});},
     fireEvent(name,event){for(const fn of events.get(name)||[])fn(event);},
     step(){time+=16.67;const batch=[...frames.values()];frames.clear();for(const fn of batch)fn(time);},
@@ -102,6 +107,19 @@ test('scroll geometry is read before hero and decorative style mutations',()=>{
   const firstWrite=p.operations.findIndex(op=>op.type==='write');
   assert.ok(firstWrite>=1);assert.ok(p.operations.slice(firstWrite).every(op=>op.type==='write'));
   assert.ok(p.stage.values['--can-turn-offset']!==undefined,'Can position uses a compositor transform offset');
+});
+
+test('mobile ingredients reveal in order without moving beyond the page width',()=>{
+  const p=page({ingredientList:true});p.active();p.scroll(125);
+  const rows=p.decoration.children;
+  const opacity=()=>rows.map(row=>Number(row.style.opacity));
+  for(const row of rows)assert.match(row.style.transform,/^translate3d\(0(?:\.00)?px,/);
+  const [first,second,third]=opacity();
+  assert.ok(first>second&&second>third);
+  p.scroll(700);assert.deepEqual(opacity(),[1,1,1]);
+  p.scroll(125);assert.deepEqual(opacity(),[first,second,third]);
+  p.resize(390,844);
+  for(const row of rows)assert.match(row.style.transform,/^translate3d\(0(?:\.00)?px,/);
 });
 
 test('unchanged native scroll positions do not rewrite hero transforms',()=>{

@@ -142,7 +142,8 @@ function paintSections(positions){
       // Stagger each row along the same reversible scroll timeline.
       // Measure the stationary list so row transforms cannot feed back into it.
       const progress=(height*.92-r.top)/(height*.65);
-      const distance=innerWidth<761?32:80;
+      // A horizontal offset can extend past the phone viewport and trigger auto-scaling.
+      const distance=compact?0:80;
       [...el.children].forEach((row,index)=>{
         if(reduce.matches){row.style.removeProperty('transform');row.style.removeProperty('opacity');return;}
         const arrival=ease(clamp((progress-index*.16)/.55));

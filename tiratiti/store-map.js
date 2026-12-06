@@ -6,14 +6,15 @@
   const privacy = window.TiratitiPrivacy;
   const mapAllowed = () => privacy?.has('mapbox') === true;
   let requestedByVisitor = false;
-  // Positions publiées dans les itinéraires de Carrefour Belgique.
+  // Positions des Carrefour tirées de leurs itinéraires. Pizza Roma : OpenStreetMap, bâtiment 853200591.
   const dealers = [
     { name: 'Hypermarché Carrefour Ans', address: 'Rue Jean Jaurès 33', city: '4430 Ans', coords: [5.529954, 50.6556486] },
     { name: 'Hypermarché Carrefour Boncelles', address: 'Route du Condroz 16', city: '4100 Boncelles', coords: [5.5501937148931, 50.56981417875] },
     { name: 'Carrefour Market Embourg', address: 'Voie de l’Ardenne 62', city: '4053 Embourg', coords: [5.6060992, 50.59314] },
-    { name: 'Carrefour Market Grivegnée', address: 'Rue de Herve 461', city: '4030 Grivegnée', coords: [5.6217016, 50.6288252] }
+    { name: 'Carrefour Market Grivegnée', address: 'Rue de Herve 461', city: '4030 Grivegnée', coords: [5.6217016, 50.6288252] },
+    { name: 'Pizzeria Roma', address: 'Rue de Bruxelles 13', city: '4130 Esneux', coords: [5.567145, 50.531317] }
   ];
-  const availabilityNotice = 'Les disponibilités peuvent varier selon le magasin.';
+  const availabilityNotice = 'Les disponibilités peuvent varier selon le point de vente.';
   const list = document.querySelector('#dealer-list');
   const cards = dealers.map((dealer, index) => {
     const button = document.createElement('button');

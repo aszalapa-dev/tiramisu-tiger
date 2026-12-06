@@ -18,19 +18,19 @@ function revealBetween(index, start, end) {
   return value * value * (3 - 2 * value);
 }
 
-function titleReveal(index, start, end) {
+function titleReveal(index, entry, start, end) {
   return {
-    presence: revealBetween(index, start - 14, start - 9),
+    arrival: revealBetween(index, entry, start),
     white: revealBetween(index, start, end),
   };
 }
 
-// Show the muted word ahead of the gesture, then brighten it on the rendered frames.
+// Each muted word rises into the scene before brightening as the gesture starts.
 export function heroGestureReveal(index) {
   return {
-    open: titleReveal(index, heroTurnFrames, heroTurnFrames + 23),
-    plunge: titleReveal(index, spoonEnters, spoonEnters + 18),
-    savor: titleReveal(index, biteClearsRim - 2, biteClearsRim + 12),
+    open: titleReveal(index, 124, heroTurnFrames, heroTurnFrames + 23),
+    plunge: titleReveal(index, 208, spoonEnters, spoonEnters + 18),
+    savor: titleReveal(index, 271, biteClearsRim - 2, biteClearsRim + 12),
   };
 }
 

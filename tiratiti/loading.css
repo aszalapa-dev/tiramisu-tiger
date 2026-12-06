@@ -113,7 +113,7 @@
 /* The displayed frame controls both the white sweep and the crossfade. */
 .gesture-titles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .gesture-title {
-  --gesture-presence: 0;
+  --gesture-arrival: 0;
   --gesture-reveal: 0;
   --gesture-leave: 0;
   position: absolute;
@@ -126,10 +126,14 @@
   color: rgb(240 239 238 / calc(.32 + .68 * var(--gesture-reveal)));
   font: 900 clamp(34px, 11vw, 22svh)/.9 var(--display);
   letter-spacing: -.05em;
-  opacity: calc(var(--gesture-presence) * (1 - var(--gesture-leave)));
-  transform: translateY(calc((1 - var(--gesture-reveal)) * var(--gesture-entry, 1.1em) - var(--gesture-leave) * 1.1em));
+  opacity: calc(1 - var(--gesture-leave));
+  transform: translateY(calc(
+    (1 - var(--gesture-arrival)) * (65svh + .92em)
+    + (var(--gesture-arrival) - var(--gesture-reveal)) * var(--gesture-gap, 1.1em)
+    - var(--gesture-leave) * 1.1em
+  ));
 }
-[data-gesture-title="open"] { --gesture-entry: .33em; }
+[data-gesture-title="open"] { --gesture-gap: .33em; }
 .gesture-title[hidden] { display: none; }
 .scene .angle { opacity: calc(1 - var(--layers-title-fade, 0)); }
 .scene[data-gesture] .angle { visibility: hidden; }
@@ -145,7 +149,7 @@
 }
 @media (forced-colors: active) { .gesture-title { color: CanvasText; background: none; } }
 @media (max-width:760px) and (orientation:portrait) {
-  .gesture-title { font-size: clamp(32px, 13vw, 15svh); margin-inline: auto; }
+  .gesture-title { inset-inline: 5%; max-width: 90%; font-size: clamp(32px, 13vw, 15svh); }
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:1024px) {
   .gesture-title { inset-inline: 5% 48%; max-width: 47%; font-size: min(7vw, 17svh); }
