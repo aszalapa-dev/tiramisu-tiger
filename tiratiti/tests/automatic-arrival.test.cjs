@@ -14,7 +14,7 @@ function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{s
     const values={};
     return {dataset:{gestureTitle},hidden:true,values,style:{setProperty(name,value){values[name]=value;}}};
   });
-  const status={textContent:''},scene={dataset:{},querySelectorAll:()=>headings};
+  const status={textContent:''},scene={dataset:{},style:{setProperty(){}},querySelectorAll:()=>headings};
   const host={children:[],classList:{toggle(){}},replaceChildren(){this.children=[];},append(node){this.children.push(node);}};
   const hint={};
   const document={body:{dataset:{}},createElement:tag=>({tag,style:{},listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},setPointerCapture(){}}),querySelector:selector=>({'#scene':scene,'#product-stage':stage,'#poster':{src:'poster.webp'},'#pot':canvas,'#retry-3d':button,'#scene-status':status,'#dialog-visual':host,'.drag-hint':hint})[selector]};
@@ -119,13 +119,22 @@ test('gesture titles follow the displayed frames, including a reverse scroll and
     player.onPresent(index);
     assert.equal(scene.dataset.gesture,expected);
   };
+  const preview=(frame,gesture,title,expected)=>{
+    present(frame,gesture);
+    assert.deepEqual(visible(),expected);
+    assert.equal(headings[title].values['--gesture-presence'],1);
+    assert.equal(headings[title].values['--gesture-reveal'],0);
+    if(title>0)assert.equal(headings[title-1].values['--gesture-leave'],0);
+  };
   present('t000.webp',undefined);
   assert.deepEqual(visible(),[]);
+  preview('t179.webp',undefined,0,['open']);
   present('g076.webp','open');
   present('g087.webp','open');
   assert.deepEqual(visible(),['open']);
   const partial=headings[0].values['--gesture-reveal'];
   assert.ok(partial>0&&partial<1);
+  preview('g126.webp','open',1,['open','plunge']);
   present('g134.webp','open');
   present('g135.webp','plunge');
   present('g145.webp','plunge');
@@ -133,6 +142,7 @@ test('gesture titles follow the displayed frames, including a reverse scroll and
   assert.equal(headings[0].values['--gesture-leave'],headings[1].values['--gesture-reveal']);
   present('g160.webp','plunge');
   assert.deepEqual(visible(),['plunge']);
+  preview('g185.webp','plunge',2,['plunge','savor']);
   present('g193.webp','plunge');
   present('g194.webp','savor');
   assert.deepEqual(visible(),['plunge','savor']);

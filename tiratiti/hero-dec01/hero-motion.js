@@ -18,12 +18,19 @@ function revealBetween(index, start, end) {
   return value * value * (3 - 2 * value);
 }
 
-// Blend from the rendered frame so a pause or reverse scroll also pauses or reverses the type.
+function titleReveal(index, start, end) {
+  return {
+    presence: revealBetween(index, start - 14, start - 9),
+    white: revealBetween(index, start, end),
+  };
+}
+
+// Show the muted word ahead of the gesture, then brighten it on the rendered frames.
 export function heroGestureReveal(index) {
   return {
-    open: revealBetween(index, heroTurnFrames, heroTurnFrames + 23),
-    plunge: revealBetween(index, spoonEnters, spoonEnters + 18),
-    savor: revealBetween(index, biteClearsRim - 2, biteClearsRim + 12),
+    open: titleReveal(index, heroTurnFrames, heroTurnFrames + 23),
+    plunge: titleReveal(index, spoonEnters, spoonEnters + 18),
+    savor: titleReveal(index, biteClearsRim - 2, biteClearsRim + 12),
   };
 }
 
@@ -33,8 +40,10 @@ export const heroTurnAngles = [
   ...Array.from({length: 176}, (_, index) => 2 * index),
   351, 352, 353, 354, 355, 356, 357, 358, 358.5, 359.25, 360,
 ];
-// The shorter scroll span keeps the original distance for the turn.
-export const heroTurnEnd = .625;
+// Preserve the start of the rotation and give the saved scroll distance to the gestures.
+const previousTurnEnd = .625;
+const turnAccelerationStart = .44;
+export const heroTurnEnd = .535;
 export const heroGestureEnd = .98;
 // Progression cumulee (0 -> 1) de chaque pose du geste, de la derniere pose du tour a la derniere du geste, sur
 // [heroTurnEnd, heroGestureEnd]. Bloc genere par un outil de mesure non livre avec le site : ne pas le retoucher a la main.
@@ -66,11 +75,16 @@ export function heroTurnIndex(progress) {
 export function heroFrameProgress(progress) {
   const position = Math.min(1, Math.max(0, Number.isFinite(progress) ? progress : 0));
   const last = heroFrameCount - 1;
-  if (position <= heroTurnEnd) return heroTurnIndex(position / heroTurnEnd) / last;
+  if (position <= heroTurnEnd) {
+    const tail = Math.max(0, (position - turnAccelerationStart) / (heroTurnEnd - turnAccelerationStart));
+    const turnPosition = position + (previousTurnEnd - heroTurnEnd) * tail ** 2;
+    return heroTurnIndex(turnPosition / previousTurnEnd) / last;
+  }
   if (position >= heroGestureEnd) return 1;
   const gestureProgress = (position - heroTurnEnd) / (heroGestureEnd - heroTurnEnd);
-  // Keep the opening readable and pick up the pace as the spoon lifts.
-  const t = gestureProgress * (.75 + .25 * gestureProgress);
+  // Shift some of the extra scroll distance toward the lifted bite.
+  const paced = gestureProgress + .36 * gestureProgress ** 2 * (1 - gestureProgress);
+  const t = paced * (.75 + .25 * paced);
   let lo = 0, hi = heroGestureSteps.length - 1;
   while (hi - lo > 1) {
     const middle = (lo + hi) >> 1;

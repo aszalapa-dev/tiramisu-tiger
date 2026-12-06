@@ -2,7 +2,7 @@ import { createRenderedSequence as createDetailSequence } from './sequence-playb
 import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=delivery-dec03';
 import { createScrollPlayhead } from './hero-dec01/scroll-playhead.js?v=delivery-dec03';
 import { createHeroDetail } from './hero-dec01/hero-detail.js?v=delivery-dec03';
-import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-gradient';
+import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-pacing';
 import { placeProductFrame } from './hero-dec01/sequence-framing.js?v=delivery-dec03';
 
 const stage=document.querySelector('#product-stage');
@@ -104,13 +104,15 @@ function showGestureTitle(index = -1) {
   }
 
   const reveal = heroGestureReveal(index);
+  scene.style.setProperty('--layers-title-fade', reveal.open.presence);
   gestureTitles.forEach((title, order) => {
-    const entering = reveal[title.dataset.gestureTitle];
-    const leaving = reveal[gestureTitles[order + 1]?.dataset.gestureTitle] ?? 0;
-    const hidden = entering === 0 || leaving === 1;
+    const { presence, white } = reveal[title.dataset.gestureTitle];
+    const leaving = reveal[gestureTitles[order + 1]?.dataset.gestureTitle]?.white ?? 0;
+    const hidden = presence === 0 || leaving === 1;
     if (title.hidden !== hidden) title.hidden = hidden;
     if (hidden) return;
-    title.style.setProperty('--gesture-reveal', entering);
+    title.style.setProperty('--gesture-presence', presence);
+    title.style.setProperty('--gesture-reveal', white);
     title.style.setProperty('--gesture-leave', leaving);
   });
 }

@@ -96,7 +96,7 @@ test('mobile raw input reaches the player before layout and deduplicates the lay
 test('the finger maps to a full turn and then to the scoop without a jump',()=>{
   const lastTurn=heroTurnFrames-1,last=heroFrameCount-1;
   const frame=progress=>Math.round(heroFrameProgress(progress)*last);
-  assert.deepEqual([0,.25,.5,.75,1].map(value=>frame(value*heroTurnEnd)),[0,45,90,135,lastTurn]);
+  assert.deepEqual([0,.15625,.3125,.4,heroTurnEnd].map(frame),[0,45,90,115,lastTurn]);
   assert.equal(frame(1),last);
   assert.ok(frame(heroTurnEnd+.01)>lastTurn);
   assert.ok(frame(.003)>0);

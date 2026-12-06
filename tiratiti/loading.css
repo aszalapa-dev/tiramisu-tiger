@@ -64,7 +64,7 @@
 .product-stage.stable-can.loaded:not(.is-moving) .poster { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   /* The active span excludes the sticky scene and the overlap with the story.
-     Its first 62.5% still gives the turn 195svh on desktop and 170svh on mobile. */
+     The pose mapping sets the relative length of the turn and each gesture. */
   .journey { height: 512svh; }
 }
 @media (max-width:760px) and (prefers-reduced-motion: no-preference) {
@@ -113,6 +113,7 @@
 /* The displayed frame controls both the white sweep and the crossfade. */
 .gesture-titles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .gesture-title {
+  --gesture-presence: 0;
   --gesture-reveal: 0;
   --gesture-leave: 0;
   position: absolute;
@@ -122,14 +123,15 @@
   max-width: 95.6%;
   padding-block: .2em .06em;
   margin: 0;
-  color: var(--ivory);
+  color: rgb(240 239 238 / calc(.32 + .68 * var(--gesture-reveal)));
   font: 900 clamp(34px, 11vw, 22svh)/.9 var(--display);
   letter-spacing: -.05em;
-  opacity: calc((.4 + .6 * var(--gesture-reveal)) * (1 - var(--gesture-leave)));
+  opacity: calc(var(--gesture-presence) * (1 - var(--gesture-leave)));
   transform: translateY(calc((1 - var(--gesture-reveal)) * var(--gesture-entry, 1.1em) - var(--gesture-leave) * 1.1em));
 }
 [data-gesture-title="open"] { --gesture-entry: .33em; }
 .gesture-title[hidden] { display: none; }
+.scene .angle { opacity: calc(1 - var(--layers-title-fade, 0)); }
 .scene[data-gesture] .angle { visibility: hidden; }
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   .gesture-title {

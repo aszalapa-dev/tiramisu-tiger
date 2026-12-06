@@ -9,11 +9,23 @@ import {placeProductFrame} from '../hero-dec01/sequence-framing.js';
 test('one turn precedes opening and both play in reverse with the same scroll positions',()=>{
   const pose=progress=>Math.round(heroFrameProgress(progress)*(heroFrameCount-1));
   const turn=heroTurnFrames-1;
-  assert.deepEqual([0,.25,.5,.75,1].map(value=>pose(value*heroTurnEnd)),[0,45,90,135,turn]);
-  assert.deepEqual([1,.75,.5,.25,0].map(value=>pose(value*heroTurnEnd)),[turn,135,90,45,0]);
+  const positions=[0,.15625,.3125,.4,heroTurnEnd];
+  assert.deepEqual(positions.map(pose),[0,45,90,115,turn]);
+  assert.deepEqual([...positions].reverse().map(pose),[turn,115,90,45,0]);
   assert.equal(pose(1),heroFrameCount-1);
   assert.equal(pose(-.1),0);
   assert.equal(pose(1.1),heroFrameCount-1);
+});
+
+test('the quiet tail gives more scroll distance to each gesture, especially the final bite',()=>{
+  const frames=Array.from({length:1001},(_,i)=>heroFrameProgress(i/1000)*(heroFrameCount-1));
+  const atFrame=index=>frames.findIndex(frame=>frame>=index)/1000;
+  const open=atFrame(187),plunge=atFrame(246),savor=atFrame(305),end=atFrame(336);
+  assert.ok(open>.53&&open<.55,'Opening should start soon after the layers title');
+  assert.ok(plunge-open>=.11,'The opening has time to read');
+  assert.ok(savor-plunge>=.19,'The spoon has time to dip');
+  assert.ok(end-savor>=.12,'The lifted bite gets the largest time increase');
+  assert.ok(end>.97&&end<=.98,'The last pose fits in the same scene length');
 });
 
 test('P1: the turn slows down at its end and stops on the first image, never going back',()=>{
