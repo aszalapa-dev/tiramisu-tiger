@@ -54,7 +54,7 @@ Sous PowerShell, `npm.cmd` peut être utilisé à la place de `npm`.
 - `tests/` : tests automatisés, exclus du site publié.
 - `public-files.json`, `build.cjs` : liste explicite des fichiers publiés et préparation de `dist`.
 
-Les polices du premier écran et les visuels sont locaux. Les polices complémentaires viennent de Google Fonts ; la carte utilise Mapbox lorsqu’un jeton public est configuré. Les commerces affichés sont des exemples fictifs. Les contacts ouvrent la messagerie du visiteur ; aucun service de paiement ou d’envoi d’e-mails n’est configuré.
+Les polices du premier écran et les visuels sont locaux. Les polices complémentaires viennent de Google Fonts ; la carte utilise Mapbox lorsqu’un jeton public est configuré. La carte affiche les quatre magasins Carrefour livrés par Tiratiti. Les contacts ouvrent la messagerie du visiteur ; aucun service de paiement ou d’envoi d’e-mails n’est configuré.
 
 Le dossier publié comprend les deux profils d’images ; chaque appareil en utilise un seul. Toutes les poses ne sont pas nécessaires à l’arrivée. Le poids exact du dossier est affiché à chaque construction.
 

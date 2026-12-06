@@ -25,7 +25,7 @@ Protections techniques et pages d’information ajoutées. L’identité de l’
 
 - Site de présentation sans compte, vente, paiement ni commande en ligne. Conditions d'utilisation simples intégrées dans les mentions ; pas de fausses CGV de vente à distance ni de lien vers l'ancienne plateforme européenne RLL fermée.
 - Formulaire revendeur : préparation d'un mailto dans le navigateur. Pas de POST, service de formulaire, journalisation des champs ou enregistrement de leur contenu dans le stockage local. Les champs sont désactivés tant que le gestionnaire JavaScript qui annule l'envoi HTML n'est pas prêt ; cela évite un envoi GET involontaire dans l'URL. Le visiteur décide lui-même d'envoyer le mail depuis sa messagerie.
-- Adresses cartographiques : six exemples fictifs, identifiés comme tels dans la liste, les infobulles et l'avertissement. Les remplacer par des adresses vérifiées avant de les présenter comme de vrais revendeurs.
+- Adresses cartographiques : les quatre magasins Carrefour signalés par Tiratiti le 6 décembre 2026 sont affichés, avec les adresses et positions publiées par Carrefour Belgique.
 - Aucun outil d'audience ou publicitaire trouvé dans les ressources effectivement publiées. Les anciens fichiers de QA et scene.js (CDN Three.js) ne sont pas dans la chaîne de chargement du site actuel. L'animation et les photos restent locales.
 - Google Fonts retiré des deux pages ; Inter Tight et Barlow Condensed servis localement, sous licence SIL OFL. Conserver les licences et vérifier que les droits sur les photos, logos et modèles fournis sont détenus par l'exploitant ; ce changement ne constitue pas un audit de droits d'auteur.
 

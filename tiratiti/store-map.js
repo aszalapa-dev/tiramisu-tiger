@@ -6,16 +6,14 @@
   const privacy = window.TiratitiPrivacy;
   const mapAllowed = () => privacy?.has('mapbox') === true;
   let requestedByVisitor = false;
-  // Explicit demo fixtures, never presented as confirmed retailers.
+  // Positions publiées dans les itinéraires de Carrefour Belgique.
   const dealers = [
-    { name: 'La Petite Cuillère', address: '12, rue des Douceurs', city: '4000 Liège', coords: [5.573, 50.642] },
-    { name: 'Comptoir Biscuit', address: '8, place du Biscuit', city: '4020 Liège', coords: [5.593, 50.633] },
-    { name: 'Café Nona', address: '24, allée du Café', city: '4100 Seraing', coords: [5.501, 50.607] },
-    { name: 'L’Épicerie du Dimanche', address: '6, rue de la Gourmandise', city: '4050 Chaudfontaine', coords: [5.641, 50.584] },
-    { name: 'La Pause Cacao', address: '17, avenue des Saveurs', city: '4040 Herstal', coords: [5.626, 50.671] },
-    { name: 'Maison Boudoir', address: '3, passage de la Crème', city: '4800 Verviers', coords: [5.864, 50.589] }
+    { name: 'Hypermarché Carrefour Ans', address: 'Rue Jean Jaurès 33', city: '4430 Ans', coords: [5.529954, 50.6556486] },
+    { name: 'Hypermarché Carrefour Boncelles', address: 'Route du Condroz 16', city: '4100 Boncelles', coords: [5.5501937148931, 50.56981417875] },
+    { name: 'Carrefour Market Embourg', address: 'Voie de l’Ardenne 62', city: '4053 Embourg', coords: [5.6060992, 50.59314] },
+    { name: 'Carrefour Market Grivegnée', address: 'Rue de Herve 461', city: '4030 Grivegnée', coords: [5.6217016, 50.6288252] }
   ];
-  const demoNotice = 'Adresses et commerces fictifs : ces exemples ne sont pas des points de vente Tiratiti.';
+  const availabilityNotice = 'Les disponibilités peuvent varier selon le magasin.';
   const list = document.querySelector('#dealer-list');
   const cards = dealers.map((dealer, index) => {
     const button = document.createElement('button');
@@ -55,7 +53,7 @@
   mapElement.replaceChildren();
   const placeholder = document.createElement('p');
   placeholder.className = 'map-loading';
-  placeholder.textContent = mapAllowed() ? 'Découvrez les six commerces fictifs sur la carte.' : 'Vous pouvez afficher la carte en autorisant son service. La liste des commerces reste accessible sans la carte.';
+  placeholder.textContent = mapAllowed() ? 'Retrouvez nos points de vente sur la carte.' : 'Vous pouvez afficher la carte en autorisant son service. La liste des commerces reste accessible sans la carte.';
   mapElement.append(placeholder);
   let loadButton = addLoadButton('Afficher la carte');
   let resources, pending, map, started = false, observer;
@@ -157,9 +155,8 @@
   }
   function initializeMap(mapboxgl) {
     // Public browser configuration is generated at build time, outside Git.
-    // Only the explicitly labelled demo fixtures below are displayed.
     const accessToken = window.TIRATITI_MAPBOX_TOKEN;
-    const center = [5.5762, 50.6392];
+    const center = [5.5758, 50.6127];
     try {
       mapElement.replaceChildren();
       map = new mapboxgl.Map({
@@ -198,8 +195,7 @@
         const content = document.createElement('div');
         const title = document.createElement('strong'); title.textContent = dealer.name;
         const address = document.createElement('p'); address.textContent = dealer.address + ', ' + dealer.city;
-        const label = document.createElement('small'); label.textContent = 'Commerce et adresse fictifs';
-        content.append(title, address, label);
+        content.append(title, address);
         popup.setLngLat(dealer.coords).setDOMContent(content).addTo(map);
         map.easeTo({ center: dealer.coords, zoom: 12, duration: reducedMotion.matches ? 0 : 850 });
         if (fromMarker) list.scrollTo({ top: cards[index].offsetTop, behavior: reducedMotion.matches ? 'instant' : 'smooth' });
@@ -208,7 +204,7 @@
         const marker = document.createElement('button');
         marker.className = 'dealer-marker'; marker.type = 'button';
         marker.textContent = String(index + 1);
-        marker.setAttribute('aria-label', dealer.name + ' — commerce fictif');
+        marker.setAttribute('aria-label', dealer.name);
         marker.addEventListener('click', event => { event.stopPropagation(); selectDealer(index, true); });
         new mapboxgl.Marker({ element: marker }).setLngLat(dealer.coords).addTo(map);
         markers.push(marker);
@@ -249,12 +245,10 @@
         notice.textContent = 'Certaines parties de la carte sont indisponibles. Le lien OpenStreetMap reste accessible ci-dessous.';
       });
       map.on('idle', () => {
-        notice.textContent = demoNotice;
+        notice.textContent = availabilityNotice;
       });
       const reset = document.querySelector('#reset-map');
       reset.hidden = false;
-      reset.setAttribute('aria-label', 'Voir tous les commerces fictifs');
-      reset.title = 'Voir tous les commerces fictifs';
       reset.addEventListener('click', showAll);
       const frame = document.querySelector('#map-frame');
       const expand = document.querySelector('#expand-map');

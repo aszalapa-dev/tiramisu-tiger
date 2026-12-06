@@ -29,7 +29,7 @@ Conserver la configuration correspondant au projet existant. Le serveur `server.
 
 Pour afficher la carte Mapbox, configurer `MAPBOX_PUBLIC_TOKEN` avec un jeton public commençant par `pk.`. En local, cette valeur peut être placée dans `.env.local`. La construction produit `mapbox-config.js`, ignoré par Git. Ne jamais y mettre un jeton secret.
 
-Sans jeton public, le site conserve le lien de carte OpenStreetMap. L’accueil et l’animation fonctionnent sans cette variable. Les adresses présentes sont des démonstrations fictives.
+Sans jeton public, le site conserve le lien de carte OpenStreetMap. L’accueil et l’animation fonctionnent sans cette variable. Les adresses des quatre magasins Carrefour restent visibles dans la liste.
 
 ## Fichiers publiés
 
