@@ -8,10 +8,9 @@ export const heroTurnAngles = [
   ...Array.from({length: 176}, (_, index) => 2 * index),
   351, 352, 353, 354, 355, 356, 357, 358, 358.5, 359.25, 360,
 ];
-// Rythme R4 (choix du 18/11) : le tour occupe la premiere moitie du defilement, le geste avance
-// a vitesse visuelle reguliere, puis la pose finale reste tenue sur les 6 derniers pourcents.
-export const heroTurnEnd = .50;
-export const heroGestureEnd = .94;
+// The shorter scroll span keeps the original distance for the turn.
+export const heroTurnEnd = .625;
+export const heroGestureEnd = .98;
 // Progression cumulee (0 -> 1) de chaque pose du geste, de la derniere pose du tour a la derniere du geste, sur
 // [heroTurnEnd, heroGestureEnd]. Bloc genere par un outil de mesure non livre avec le site : ne pas le retoucher a la main.
 // RYTHME-DEBUT
@@ -44,7 +43,9 @@ export function heroFrameProgress(progress) {
   const last = heroFrameCount - 1;
   if (position <= heroTurnEnd) return heroTurnIndex(position / heroTurnEnd) / last;
   if (position >= heroGestureEnd) return 1;
-  const t = (position - heroTurnEnd) / (heroGestureEnd - heroTurnEnd);
+  const gestureProgress = (position - heroTurnEnd) / (heroGestureEnd - heroTurnEnd);
+  // Keep the opening readable and pick up the pace as the spoon lifts.
+  const t = gestureProgress * (.75 + .25 * gestureProgress);
   let lo = 0, hi = heroGestureSteps.length - 1;
   while (hi - lo > 1) {
     const middle = (lo + hi) >> 1;

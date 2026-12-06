@@ -106,7 +106,8 @@ function paintHero(){
   if(!poster.classList.contains('poster-framed'))poster.classList.add('poster-framed');
   const y=progress*span;
   styleValue(stream,'transform',reduce.matches?'none':'translate3d(0,'+(-y).toFixed(2)+'px,0)');
-  const approach=1-ease(clamp(progress/.32));
+  // Keep the initial can movement at its previous scroll distance.
+  const approach=1-ease(clamp(progress/.40));
   styleValue(stage,'--can-turn-origin',turnOrigin.toFixed(2)+'px',true);
   styleValue(stage,'--can-turn-offset',(turnOffset*approach).toFixed(2)+'px',true);
   styleValue(stage,'--can-turn-scale',turnScale.toFixed(4),true);

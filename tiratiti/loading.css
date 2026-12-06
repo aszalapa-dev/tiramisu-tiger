@@ -63,10 +63,12 @@
 .product-stage.stable-can.loaded:not(.is-moving) canvas { opacity: 0; }
 .product-stage.stable-can.loaded:not(.is-moving) .poster { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  .journey { height: 590svh; }
+  /* The active span excludes the sticky scene and the overlap with the story.
+     Its first 62.5% still gives the turn 195svh on desktop and 170svh on mobile. */
+  .journey { height: 512svh; }
 }
 @media (max-width:760px) and (prefers-reduced-motion: no-preference) {
-  .journey { height: 540svh; }
+  .journey { height: 472svh; }
   .final-chapter { top: 208svh; }
 }
 @media (prefers-reduced-motion: reduce) {
