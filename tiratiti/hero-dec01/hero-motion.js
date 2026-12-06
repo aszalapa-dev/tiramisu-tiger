@@ -13,6 +13,20 @@ export function heroGestureAtFrame(index) {
   if (index >= heroTurnFrames) return 'open';
   return undefined;
 }
+function revealBetween(index, start, end) {
+  const value = Math.max(0, Math.min(1, (index - start) / (end - start)));
+  return value * value * (3 - 2 * value);
+}
+
+// Blend from the rendered frame so a pause or reverse scroll also pauses or reverses the type.
+export function heroGestureReveal(index) {
+  return {
+    open: revealBetween(index, heroTurnFrames, heroTurnFrames + 23),
+    plunge: revealBetween(index, spoonEnters, spoonEnters + 18),
+    savor: revealBetween(index, biteClearsRim - 2, biteClearsRim + 12),
+  };
+}
+
 // P1 (01/12) : angle de chaque pose du tour, en degres. Tous les 2 degres jusqu'a 350, puis des pas de plus en plus fins : la canette
 // ralentit et s'arrete face au logo au lieu de s'arreter net. La derniere pose (360) reprend la premiere.
 export const heroTurnAngles = [

@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {heroFrameProgress,heroFrameCount,heroTurnFrames,heroTurnAngles,heroGestureAtFrame}=require('../hero-dec01/hero-motion.js');
+const {heroFrameProgress,heroFrameCount,heroTurnFrames,heroTurnAngles,heroGestureAtFrame,heroGestureReveal}=require('../hero-dec01/hero-motion.js');
 const {placeProductFrame}=require('../hero-dec01/sequence-framing.js');
 const source=fs.readFileSync(require('node:path').resolve(__dirname,'../loading.js'),'utf8').replace(/^import .*?;\r?\n/gm,'');
 function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{stageSize=[width*.68,700],dpr=2}={}){
@@ -10,16 +10,20 @@ function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{s
   const classes=new Set(),stage={clientWidth:stageSize[0],clientHeight:stageSize[1],dataset:{progress:'.3'},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),toggle(v,on){if(on)classes.add(v);else classes.delete(v);}},setAttribute(){}};
   const button={hidden:true,addEventListener(name,fn){events.retry=fn;}};
   const canvas={dataset:{},hidden:false,cloneNode(){return {dataset:{...this.dataset},hidden:this.hidden,cloneNode:this.cloneNode,replaceWith:this.replaceWith};},replaceWith(next){this.replacedBy=next;}};
-  const status={textContent:''},scene={dataset:{}};
+  const headings=['open','plunge','savor'].map(gestureTitle=>{
+    const values={};
+    return {dataset:{gestureTitle},hidden:true,values,style:{setProperty(name,value){values[name]=value;}}};
+  });
+  const status={textContent:''},scene={dataset:{},querySelectorAll:()=>headings};
   const host={children:[],classList:{toggle(){}},replaceChildren(){this.children=[];},append(node){this.children.push(node);}};
   const hint={};
   const document={body:{dataset:{}},createElement:tag=>({tag,style:{},listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},setPointerCapture(){}}),querySelector:selector=>({'#scene':scene,'#product-stage':stage,'#poster':{src:'poster.webp'},'#pot':canvas,'#retry-3d':button,'#scene-status':status,'#dialog-visual':host,'.drag-hint':hint})[selector]};
   const createRenderedSequence=options=>{const record={...options,poses:[]};calls.push(record);return {ready:Promise.resolve(),render:p=>record.poses.push(p),dispose(){record.disposed=true;}};};
   const createScrollPlayhead=({onProgress})=>({set:onProgress,suspend(){},resume(){}});
   const media={matches:reduce,addEventListener(n,f){events['reduce:'+n]=f;}};
-  new Function('document','window','addEventListener','matchMedia','innerWidth','createRenderedSequence','createDetailSequence','createScrollPlayhead','heroFrameProgress','heroFrameCount','heroGestureAtFrame','placeProductFrame',source)(document,{location:{search},navigator:{connection:{saveData:dataSaver}},devicePixelRatio:dpr},(n,f)=>events[n]=f,
-    q=>q.includes('reduce')?media:{matches:coarse},width,createRenderedSequence,createRenderedSequence,createScrollPlayhead,heroFrameProgress,heroFrameCount,heroGestureAtFrame,placeProductFrame);
-  return {calls,events,canvas,stage,scene,classes,button,status,host,hint,media};
+  new Function('document','window','addEventListener','matchMedia','innerWidth','createRenderedSequence','createDetailSequence','createScrollPlayhead','heroFrameProgress','heroFrameCount','heroGestureAtFrame','heroGestureReveal','placeProductFrame',source)(document,{location:{search},navigator:{connection:{saveData:dataSaver}},devicePixelRatio:dpr},(n,f)=>events[n]=f,
+    q=>q.includes('reduce')?media:{matches:coarse},width,createRenderedSequence,createRenderedSequence,createScrollPlayhead,heroFrameProgress,heroFrameCount,heroGestureAtFrame,heroGestureReveal,placeProductFrame);
+  return {calls,events,canvas,stage,scene,headings,classes,button,status,host,hint,media};
 }
 test('phone arrival automatically uses the sharp rendered animation, without importing real-time 3D',()=>{
   const f=arrive();assert.equal(f.calls.length,1);assert.equal(f.calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=hd-1');
@@ -106,7 +110,8 @@ test('the opening poster returns only at the start, with the lifted spoon held a
 });
 
 test('gesture titles follow the displayed frames, including a reverse scroll and a failed player',()=>{
-  const {scene,calls}=arrive(), player=calls[0];
+  const {scene,headings,calls}=arrive(), player=calls[0];
+  const visible=()=>headings.filter(heading=>!heading.hidden).map(heading=>heading.dataset.gestureTitle);
   const frames=require('../assets/hero-hd/manifest.json').frames;
   const present=(name,expected)=>{
     const index=frames.indexOf(name);
@@ -115,17 +120,32 @@ test('gesture titles follow the displayed frames, including a reverse scroll and
     assert.equal(scene.dataset.gesture,expected);
   };
   present('t000.webp',undefined);
+  assert.deepEqual(visible(),[]);
   present('g076.webp','open');
+  present('g087.webp','open');
+  assert.deepEqual(visible(),['open']);
+  const partial=headings[0].values['--gesture-reveal'];
+  assert.ok(partial>0&&partial<1);
   present('g134.webp','open');
   present('g135.webp','plunge');
+  present('g145.webp','plunge');
+  assert.deepEqual(visible(),['open','plunge']);
+  assert.equal(headings[0].values['--gesture-leave'],headings[1].values['--gesture-reveal']);
+  present('g160.webp','plunge');
+  assert.deepEqual(visible(),['plunge']);
   present('g193.webp','plunge');
   present('g194.webp','savor');
+  assert.deepEqual(visible(),['plunge','savor']);
+  present('g206.webp','savor');
+  assert.deepEqual(visible(),['savor']);
+  assert.equal(headings[2].values['--gesture-reveal'],1);
   present('g193.webp','plunge');
+  assert.deepEqual(visible(),['plunge','savor']);
   present('g134.webp','open');
   player.onFallback({keptFrame:true});assert.equal(scene.dataset.gesture,'open');
-  player.onFallback();assert.equal(scene.dataset.gesture,undefined);
+  player.onFallback();assert.equal(scene.dataset.gesture,undefined);assert.deepEqual(visible(),[]);
   present('g194.webp','savor');
-  player.onError();assert.equal(scene.dataset.gesture,undefined);
+  player.onError();assert.equal(scene.dataset.gesture,undefined);assert.deepEqual(visible(),[]);
 });
 
 test('iPhone prefers the indexed AVC with the exact rendered images as a fallback',()=>{

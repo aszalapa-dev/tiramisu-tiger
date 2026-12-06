@@ -2,11 +2,12 @@ import { createRenderedSequence as createDetailSequence } from './sequence-playb
 import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=delivery-dec03';
 import { createScrollPlayhead } from './hero-dec01/scroll-playhead.js?v=delivery-dec03';
 import { createHeroDetail } from './hero-dec01/hero-detail.js?v=delivery-dec03';
-import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame } from './hero-dec01/hero-motion.js?v=gesture-titles';
+import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-gradient';
 import { placeProductFrame } from './hero-dec01/sequence-framing.js?v=delivery-dec03';
 
 const stage=document.querySelector('#product-stage');
 const scene=document.querySelector('#scene');
+const gestureTitles=[...(scene?.querySelectorAll('[data-gesture-title]') ?? [])];
 const poster=document.querySelector('#poster');
 let canvas=document.querySelector('#pot');
 const button=document.querySelector('#retry-3d');
@@ -97,9 +98,21 @@ window.TiratitiLoading={stage(){},finish(){}};
 function showGestureTitle(index = -1) {
   if (!scene) return;
   const gesture = heroGestureAtFrame(index);
-  if (gesture === scene.dataset.gesture) return;
-  if (gesture) scene.dataset.gesture = gesture;
-  else delete scene.dataset.gesture;
+  if (gesture !== scene.dataset.gesture) {
+    if (gesture) scene.dataset.gesture = gesture;
+    else delete scene.dataset.gesture;
+  }
+
+  const reveal = heroGestureReveal(index);
+  gestureTitles.forEach((title, order) => {
+    const entering = reveal[title.dataset.gestureTitle];
+    const leaving = reveal[gestureTitles[order + 1]?.dataset.gestureTitle] ?? 0;
+    const hidden = entering === 0 || leaving === 1;
+    if (title.hidden !== hidden) title.hidden = hidden;
+    if (hidden) return;
+    title.style.setProperty('--gesture-reveal', entering);
+    title.style.setProperty('--gesture-leave', leaving);
+  });
 }
 
 function startHero(){
