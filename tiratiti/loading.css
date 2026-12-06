@@ -39,7 +39,7 @@
 /* Give the first visible mobile paint a centered fit while the page measures. */
 @media (max-width:760px) and (max-aspect-ratio:4/5) and (prefers-reduced-motion:no-preference) {
   .product-stage.stable-can #poster:not(.poster-framed) {
-    --opening-image-top: calc(215px + 23vw);
+    --opening-image-top: calc(165px + 23vw);
     --opening-image-width: min(91.84vw, 60.8svh, calc((100svh - 14px - var(--opening-image-top)) / .994));
     width: var(--opening-image-width);
     height: auto;

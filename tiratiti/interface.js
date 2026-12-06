@@ -6,8 +6,7 @@ const stream=document.querySelector('.story-stream');
 const stage=document.querySelector('#product-stage');
 const poster=document.querySelector('#poster');
 const ingredients=document.querySelector('#ingredients');
-const heroCaption=document.querySelector('.hero-baseline');
-const heroAction=document.querySelector('.hero-bottom');
+const heroTitle=document.querySelector('.opening h1');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 const coarse=matchMedia('(pointer: coarse)');
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
@@ -87,9 +86,9 @@ function measure(){
   posterRect=placeProductFrame(posterSource,stage.clientWidth,stage.clientHeight,0,compact,{largerPortrait:compact});
   turnOffset=0;turnScale=1;
   turnOrigin=posterRect.y+anchorY*posterRect.height/posterSource.height;
-  if(!reduce.matches&&innerWidth<=760&&heroHeight>=innerWidth*1.25&&heroCaption){
+  if(!reduce.matches&&innerWidth<=760&&heroHeight>=innerWidth*1.25&&heroTitle){
     const bodyHeight=(top+bottom)*posterRect.diameter;
-    const firstTop=Math.max(heroCaption.getBoundingClientRect().bottom,heroAction?.getBoundingClientRect().bottom||0)-streamTop+22;
+    const firstTop=heroTitle.getBoundingClientRect().bottom-streamTop+22;
     const available=heroHeight-firstTop-14;
     if(bodyHeight>0&&available>0){
       turnScale=Math.min(1,available/bodyHeight);

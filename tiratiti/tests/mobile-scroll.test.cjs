@@ -22,12 +22,12 @@ function page({width=390,height=700,reduced=false,coarse=true}={}){
       getBoundingClientRect(){operations.push({type:'read',id});return {top:-context.scrollY,height:700};}
     };
   }
-  const journey=element('journey'),scene=element('scene'),stream=element('stream'),stage=element('stage'),ingredients=element('ingredients'),decoration=element('decoration'),caption=element('caption'),poster=element('poster');
-  caption.getBoundingClientRect=()=>({bottom:274-context.scrollY});
+  const journey=element('journey'),scene=element('scene'),stream=element('stream'),stage=element('stage'),ingredients=element('ingredients'),decoration=element('decoration'),heroTitle=element('hero-title'),poster=element('poster');
+  heroTitle.getBoundingClientRect=()=>({bottom:274-context.scrollY});
   poster.getAttribute=posterAttribute;poster.dataset.productLock=posterAttribute('data-product-lock');
   stage.clientWidth=width;stage.clientHeight=height;
   journey.offsetHeight=3290;scene.clientHeight=700;scene.offsetHeight=700;
-  const nodes={'.journey':journey,'.scene':scene,'.story-stream':stream,'#product-stage':stage,'#poster':poster,'#ingredients':ingredients,'.hero-baseline':caption};
+  const nodes={'.journey':journey,'.scene':scene,'.story-stream':stream,'#product-stage':stage,'#poster':poster,'#ingredients':ingredients,'.opening h1':heroTitle};
   const media={matches:reduced,addEventListener:(name,fn)=>listen('reduce:'+name,fn)};
   const document={hidden:false,body:element('body'),documentElement:{classList:classes()},fonts:{ready:new Promise(()=>{})},
     querySelector:selector=>nodes[selector],querySelectorAll:()=>[decoration],addEventListener:listen};
@@ -127,7 +127,7 @@ test('the can receives the raw scroll target without inheriting desktop text eas
 });
 
 
-test('the opening clears the caption and holds the same scale through the turn',()=>{
+test('the opening clears the title and holds the same scale through the turn',()=>{
   const p=page();
   const dimensions=require('../assets/hero-hd/manifest.json').poster;
   const fitted=placeProductFrame(dimensions,390,700,0,true,{largerPortrait:true});
