@@ -6,6 +6,7 @@ export const heroFrameCount = 337;
 // Zero-based positions in the rendered sequence. The gesture starts at g076.
 const spoonEnters = heroTurnFrames + (135 - 76);
 const biteClearsRim = heroTurnFrames + (194 - 76);
+const savorRevealStart = biteClearsRim - 2;
 
 export function heroGestureAtFrame(index) {
   if (index >= biteClearsRim) return 'savor';
@@ -18,19 +19,13 @@ function revealBetween(index, start, end) {
   return value * value * (3 - 2 * value);
 }
 
-function titleReveal(index, entry, start, end) {
-  return {
-    arrival: revealBetween(index, entry, start),
-    white: revealBetween(index, start, end),
-  };
-}
-
-// Each muted word rises into the scene before brightening as the gesture starts.
+// Whitening follows the drawn product pose independently of the text's position.
 export function heroGestureReveal(index) {
   return {
-    open: titleReveal(index, 124, heroTurnFrames, heroTurnFrames + 23),
-    plunge: titleReveal(index, 208, spoonEnters, spoonEnters + 18),
-    savor: titleReveal(index, 271, biteClearsRim - 2, biteClearsRim + 12),
+    layersFade: revealBetween(index, 160, heroTurnFrames),
+    open: revealBetween(index, heroTurnFrames, heroTurnFrames + 23),
+    plunge: revealBetween(index, spoonEnters, spoonEnters + 18),
+    savor: revealBetween(index, savorRevealStart, biteClearsRim + 12),
   };
 }
 
@@ -94,3 +89,22 @@ export function heroFrameProgress(progress) {
   const fraction = span > 0 ? (t - heroGestureSteps[lo]) / span : 0;
   return (heroTurnFrames - 1 + lo + fraction) / last;
 }
+
+// Land the titles at the same poses even when the product's pacing is adjusted.
+function scrollProgressAtFrame(index) {
+  const frameProgress = index / (heroFrameCount - 1);
+  let start = 0;
+  let end = 1;
+  for (let step = 0; step < 24; step++) {
+    const midpoint = (start + end) / 2;
+    if (heroFrameProgress(midpoint) < frameProgress) start = midpoint;
+    else end = midpoint;
+  }
+  return end;
+}
+
+export const heroGestureTitleLandings = {
+  open: scrollProgressAtFrame(heroTurnFrames),
+  plunge: scrollProgressAtFrame(spoonEnters),
+  savor: scrollProgressAtFrame(savorRevealStart),
+};

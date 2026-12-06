@@ -6,6 +6,7 @@ const path=require('node:path');
 const sourceRoot=process.env.TEST_SOURCE_ROOT||path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(sourceRoot,'interface.js'),'utf8').replace(/^import .*\n/gm,'').split('const dialog=')[0];
 const {placeProductFrame}=require('../hero-dec01/sequence-framing.js');
+const {heroGestureTitleLandings}=require('../hero-dec01/hero-motion.js');
 const openingImage=fs.readFileSync(path.join(sourceRoot,'index.html'),'utf8').match(/<img id="poster"[^>]*>/)[0];
 const posterAttribute=name=>openingImage.match(new RegExp(`${name}="([^"]+)"`))[1];
 
@@ -23,6 +24,12 @@ function page({width=390,height=700,reduced=false,coarse=true,ingredientList=fal
     };
   }
   const journey=element('journey'),scene=element('scene'),stream=element('stream'),stage=element('stage'),decoration=element('decoration'),heroTitle=element('hero-title'),poster=element('poster');
+  const gestureTitles=['open','plunge','savor'].map(name=>{
+    const title=element(name);
+    title.dataset.gestureTitle=name;
+    return title;
+  });
+  scene.querySelectorAll=()=>gestureTitles;
   if(ingredientList){
     decoration.hasAttribute=name=>name==='data-ingredient-scroll';
     decoration.children=[element('mascarpone'),element('eggs'),element('biscuits')];
@@ -38,12 +45,12 @@ function page({width=390,height=700,reduced=false,coarse=true,ingredientList=fal
     querySelector:selector=>nodes[selector],querySelectorAll:()=>[decoration],addEventListener:listen};
   class IntersectionObserver{constructor(fn){this.fn=fn;observers.push(this);}observe(){}unobserve(){}}
   class ResizeObserver{constructor(fn){resizeObservers.push(fn);}observe(){}}
-  const context={document,innerWidth:width,innerHeight:height,scrollY:0,IntersectionObserver,ResizeObserver,placeProductFrame,
+  const context={document,innerWidth:width,innerHeight:height,scrollY:0,IntersectionObserver,ResizeObserver,placeProductFrame,heroGestureTitleLandings,
     matchMedia:query=>query.includes('reduced')?media:{matches:coarse},getComputedStyle:()=>({marginTop:'-700px'}),
     addEventListener:listen,dispatchEvent:event=>{if(event.type==='tiratiti-scroll')scrollEvents.push(event.detail);if(event.type==='tiratiti-input')inputEvents.push(event.detail);},CustomEvent:class{constructor(name,options){this.type=name;this.detail=options.detail;}},
     requestAnimationFrame:fn=>{frames.set(++frameId,fn);return frameId;},cancelAnimationFrame:id=>frames.delete(id)};
   vm.runInNewContext(source,context,{filename:'interface.js'});
-  const p={context,stage,scene,poster,decoration,scrollEvents,inputEvents,journey,stream,operations,frames,
+  const p={context,stage,scene,poster,decoration,gestureTitles,scrollEvents,inputEvents,journey,stream,operations,frames,
     fire(name,detail){for(const fn of events.get(name)||[])fn({detail});},
     fireEvent(name,event){for(const fn of events.get(name)||[])fn(event);},
     step(){time+=16.67;const batch=[...frames.values()];frames.clear();for(const fn of batch)fn(time);},
@@ -120,6 +127,20 @@ test('mobile ingredients reveal in order without moving beyond the page width',(
   p.scroll(125);assert.deepEqual(opacity(),[first,second,third]);
   p.resize(390,844);
   for(const row of rows)assert.match(row.style.transform,/^translate3d\(0(?:\.00)?px,/);
+});
+
+test('the opening title rises with each pixel of scroll before settling at the gesture',()=>{
+  const p=page();
+  const title=p.gestureTitles[0];
+  const offset=()=>Number.parseFloat(title.values['--gesture-rise']);
+  assert.equal(title.style.visibility,'hidden');
+  p.scroll(650);const first=offset();
+  assert.equal(title.style.visibility,'visible');
+  p.scroll(700);const second=offset();
+  assert.ok(first>second&&Math.abs(first-second-50)<.02);
+  p.scroll(650);assert.equal(offset(),first);
+  p.scroll(1000);assert.ok(offset()>0&&offset()<14);
+  p.scroll(1040);assert.equal(offset(),0);
 });
 
 test('unchanged native scroll positions do not rewrite hero transforms',()=>{

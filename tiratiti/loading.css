@@ -110,10 +110,11 @@
 /* Keep the layer title aligned with the supplied rotation on portrait phones. */
 @media (max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:no-preference) { .angle { top:90svh; } }
 
-/* The displayed frame controls both the white sweep and the crossfade. */
+/* The scroll position moves the titles. The drawn frame sets their brightness. */
 .gesture-titles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .gesture-title {
-  --gesture-arrival: 0;
+  --gesture-rise: 0px;
+  visibility: hidden;
   --gesture-reveal: 0;
   --gesture-leave: 0;
   position: absolute;
@@ -128,8 +129,8 @@
   letter-spacing: -.05em;
   opacity: calc(1 - var(--gesture-leave));
   transform: translateY(calc(
-    (1 - var(--gesture-arrival)) * (65svh + .92em)
-    + (var(--gesture-arrival) - var(--gesture-reveal)) * var(--gesture-gap, 1.1em)
+    var(--gesture-rise)
+    + (1 - var(--gesture-reveal)) * var(--gesture-gap, 1.1em)
     - var(--gesture-leave) * 1.1em
   ));
 }

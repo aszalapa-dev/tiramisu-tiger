@@ -1,7 +1,9 @@
 import {placeProductFrame} from './hero-dec01/sequence-framing.js?v=delivery-dec03';
+import {heroGestureTitleLandings} from './hero-dec01/hero-motion.js?v=gesture-scroll';
 
 const journey=document.querySelector('.journey');
 const scene=document.querySelector('.scene');
+const gestureTitles=[...scene.querySelectorAll('[data-gesture-title]')];
 const stream=document.querySelector('.story-stream');
 const stage=document.querySelector('#product-stage');
 const poster=document.querySelector('#poster');
@@ -106,6 +108,16 @@ function paintHero(){
   if(!poster.classList.contains('poster-framed'))poster.classList.add('poster-framed');
   const y=progress*span;
   styleValue(stream,'transform',reduce.matches?'none':'translate3d(0,'+(-y).toFixed(2)+'px,0)');
+  // Rise with the same scroll distance as the layers title, then ease to rest.
+  const settleDistance=heroHeight*.15;
+  for(const title of gestureTitles){
+    const remaining=Math.max(0,heroGestureTitleLandings[title.dataset.gestureTitle]*span-y);
+    const rise=remaining<settleDistance
+      ? remaining**2/(2*settleDistance)
+      : remaining-settleDistance/2;
+    styleValue(title,'--gesture-rise',rise.toFixed(2)+'px',true);
+    styleValue(title,'visibility',rise<heroHeight*.8?'visible':'hidden');
+  }
   // Keep the initial can movement at its previous scroll distance.
   const approach=1-ease(clamp(progress/.40));
   styleValue(stage,'--can-turn-origin',turnOrigin.toFixed(2)+'px',true);
