@@ -110,16 +110,14 @@
 /* Keep the layer title aligned with the supplied rotation on portrait phones. */
 @media (max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:no-preference) { .angle { top:90svh; } }
 
-/* The scroll position moves the titles. The drawn frame sets their brightness. */
+/* Titles sit at fixed positions in the scroll stream. The drawn frame sets their brightness. */
 .gesture-titles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .gesture-title {
-  --gesture-rise: 0px;
-  visibility: hidden;
   --gesture-reveal: 0;
   --gesture-leave: 0;
   position: absolute;
   inset-inline: 2.2%;
-  top: calc(35% - .92em);
+  top: calc(var(--gesture-position, 100svh) + var(--gesture-top, 45%) - .92em);
   width: max-content;
   max-width: 95.6%;
   padding-block: .2em .06em;
@@ -128,13 +126,8 @@
   font: 900 clamp(34px, 11vw, 22svh)/.9 var(--display);
   letter-spacing: -.05em;
   opacity: calc(1 - var(--gesture-leave));
-  transform: translateY(calc(
-    var(--gesture-rise)
-    + (1 - var(--gesture-reveal)) * var(--gesture-gap, 1.1em)
-    - var(--gesture-leave) * 1.1em
-  ));
 }
-[data-gesture-title="open"] { --gesture-gap: .33em; }
+[data-gesture-title="savor"] { --gesture-top: 60%; }
 .gesture-title[hidden] { display: none; }
 .scene .angle { opacity: calc(1 - var(--layers-title-fade, 0)); }
 .scene[data-gesture] .angle { visibility: hidden; }

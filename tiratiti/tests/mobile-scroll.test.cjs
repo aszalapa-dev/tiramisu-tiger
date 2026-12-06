@@ -129,18 +129,18 @@ test('mobile ingredients reveal in order without moving beyond the page width',(
   for(const row of rows)assert.match(row.style.transform,/^translate3d\(0(?:\.00)?px,/);
 });
 
-test('the opening title rises with each pixel of scroll before settling at the gesture',()=>{
+test('gesture titles keep fixed offsets in the same stream as the layers heading',()=>{
   const p=page();
-  const title=p.gestureTitles[0];
-  const offset=()=>Number.parseFloat(title.values['--gesture-rise']);
-  assert.equal(title.style.visibility,'hidden');
-  p.scroll(650);const first=offset();
-  assert.equal(title.style.visibility,'visible');
-  p.scroll(700);const second=offset();
-  assert.ok(first>second&&Math.abs(first-second-50)<.02);
-  p.scroll(650);assert.equal(offset(),first);
-  p.scroll(1000);assert.ok(offset()>0&&offset()<14);
-  p.scroll(1040);assert.equal(offset(),0);
+  const positions=()=>p.gestureTitles.map(title=>Number.parseFloat(title.values['--gesture-position']));
+  const initial=positions();
+  assert.ok(initial.every((position,index)=>Number.isFinite(position)&&(!index||position>initial[index-1])));
+  for(const y of [650,700,980,1020,1080,1200,650]){
+    p.scroll(y);
+    assert.deepEqual(positions(),initial);
+    assert.equal(p.stream.style.transform,'translate3d(0,'+(-y).toFixed(2)+'px,0)');
+  }
+  const html=fs.readFileSync(path.join(sourceRoot,'index.html'),'utf8');
+  assert.match(html,/class="story-stream">[\s\S]*?<div class="gesture-titles">[\s\S]*?<\/div>\s*<\/div>\s*<div class="product-stage/);
 });
 
 test('unchanged native scroll positions do not rewrite hero transforms',()=>{
