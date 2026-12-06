@@ -2,6 +2,17 @@
 // puis 150 poses du geste, images Blender 76 a 225 (ouverture, cuillere, bouchee, pose finale).
 export const heroTurnFrames = 187;
 export const heroFrameCount = 337;
+
+// Zero-based positions in the rendered sequence. The gesture starts at g076.
+const spoonEnters = heroTurnFrames + (135 - 76);
+const biteClearsRim = heroTurnFrames + (194 - 76);
+
+export function heroGestureAtFrame(index) {
+  if (index >= biteClearsRim) return 'savor';
+  if (index >= spoonEnters) return 'plunge';
+  if (index >= heroTurnFrames) return 'open';
+  return undefined;
+}
 // P1 (01/12) : angle de chaque pose du tour, en degres. Tous les 2 degres jusqu'a 350, puis des pas de plus en plus fins : la canette
 // ralentit et s'arrete face au logo au lieu de s'arreter net. La derniere pose (360) reprend la premiere.
 export const heroTurnAngles = [

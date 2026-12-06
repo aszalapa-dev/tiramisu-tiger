@@ -2,10 +2,11 @@ import { createRenderedSequence as createDetailSequence } from './sequence-playb
 import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=delivery-dec03';
 import { createScrollPlayhead } from './hero-dec01/scroll-playhead.js?v=delivery-dec03';
 import { createHeroDetail } from './hero-dec01/hero-detail.js?v=delivery-dec03';
-import { heroFrameProgress, heroFrameCount, heroTurnFrames } from './hero-dec01/hero-motion.js?v=shorter-ending';
+import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame } from './hero-dec01/hero-motion.js?v=gesture-titles';
 import { placeProductFrame } from './hero-dec01/sequence-framing.js?v=delivery-dec03';
 
 const stage=document.querySelector('#product-stage');
+const scene=document.querySelector('#scene');
 const poster=document.querySelector('#poster');
 let canvas=document.querySelector('#pot');
 const button=document.querySelector('#retry-3d');
@@ -93,7 +94,16 @@ if(!canAnimate())playhead.suspend();
 document.body.dataset.loadingState='ready';
 window.TiratitiLoading={stage(){},finish(){}};
 
+function showGestureTitle(index = -1) {
+  if (!scene) return;
+  const gesture = heroGestureAtFrame(index);
+  if (gesture === scene.dataset.gesture) return;
+  if (gesture) scene.dataset.gesture = gesture;
+  else delete scene.dataset.gesture;
+}
+
 function startHero(){
+  showGestureTitle();
   const token=++attempt;
   trace?.('player:start',token);
   stage.classList.remove('is-moving');
@@ -116,12 +126,13 @@ function startHero(){
       trace?.('player:fallback',keptFrame);
       heroDetail?.reset();
       // M2 : si la derniere pose reste affichee pendant le chargement des images, l'affiche (canette fermee) ne revient pas.
-      if(!keptFrame){stage.classList.remove('loaded');stage.classList.remove('is-moving');}
+      if(!keptFrame){showGestureTitle();stage.classList.remove('loaded');stage.classList.remove('is-moving');}
       stage.setAttribute('aria-busy','true');
     },
     onPresent(index){
       if(token!==attempt)return;
       trace?.('pose:drawn',index);
+      showGestureTitle(index);
       stage.classList.toggle('is-moving',index>0);
       if(canvas.dataset.renderBackend==='video'&&canAnimate())heroDetail?.present(index);
     },
@@ -135,6 +146,7 @@ function startHero(){
     onError(){
       if(token!==attempt)return;
       trace?.('player:error');
+      showGestureTitle();
       heroDetail?.reset();
       stage.classList.remove('loaded');stage.classList.remove('is-moving');stage.setAttribute('aria-busy','false');
       button.hidden=false;button.textContent='Relancer l’animation ↻';
@@ -147,6 +159,7 @@ function startHero(){
   hero.render(frameProgress);
 }
 function holdPoster(){
+  showGestureTitle();
   attempt++;trace?.('player:hold');
   hero?.dispose();hero=null;heroDetail?.reset();
   stage.classList.remove('loaded');stage.classList.remove('is-moving');stage.setAttribute('aria-busy','false');

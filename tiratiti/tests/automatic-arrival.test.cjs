@@ -2,7 +2,7 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {heroFrameProgress,heroFrameCount,heroTurnFrames,heroTurnAngles}=require('../hero-dec01/hero-motion.js');
+const {heroFrameProgress,heroFrameCount,heroTurnFrames,heroTurnAngles,heroGestureAtFrame}=require('../hero-dec01/hero-motion.js');
 const {placeProductFrame}=require('../hero-dec01/sequence-framing.js');
 const source=fs.readFileSync(require('node:path').resolve(__dirname,'../loading.js'),'utf8').replace(/^import .*?;\r?\n/gm,'');
 function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{stageSize=[width*.68,700],dpr=2}={}){
@@ -10,16 +10,16 @@ function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{s
   const classes=new Set(),stage={clientWidth:stageSize[0],clientHeight:stageSize[1],dataset:{progress:'.3'},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),toggle(v,on){if(on)classes.add(v);else classes.delete(v);}},setAttribute(){}};
   const button={hidden:true,addEventListener(name,fn){events.retry=fn;}};
   const canvas={dataset:{},hidden:false,cloneNode(){return {dataset:{...this.dataset},hidden:this.hidden,cloneNode:this.cloneNode,replaceWith:this.replaceWith};},replaceWith(next){this.replacedBy=next;}};
-  const status={textContent:''};
+  const status={textContent:''},scene={dataset:{}};
   const host={children:[],classList:{toggle(){}},replaceChildren(){this.children=[];},append(node){this.children.push(node);}};
   const hint={};
-  const document={body:{dataset:{}},createElement:tag=>({tag,style:{},listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},setPointerCapture(){}}),querySelector:selector=>({'#product-stage':stage,'#poster':{src:'poster.webp'},'#pot':canvas,'#retry-3d':button,'#scene-status':status,'#dialog-visual':host,'.drag-hint':hint})[selector]};
+  const document={body:{dataset:{}},createElement:tag=>({tag,style:{},listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},setPointerCapture(){}}),querySelector:selector=>({'#scene':scene,'#product-stage':stage,'#poster':{src:'poster.webp'},'#pot':canvas,'#retry-3d':button,'#scene-status':status,'#dialog-visual':host,'.drag-hint':hint})[selector]};
   const createRenderedSequence=options=>{const record={...options,poses:[]};calls.push(record);return {ready:Promise.resolve(),render:p=>record.poses.push(p),dispose(){record.disposed=true;}};};
   const createScrollPlayhead=({onProgress})=>({set:onProgress,suspend(){},resume(){}});
   const media={matches:reduce,addEventListener(n,f){events['reduce:'+n]=f;}};
-  new Function('document','window','addEventListener','matchMedia','innerWidth','createRenderedSequence','createDetailSequence','createScrollPlayhead','heroFrameProgress','heroFrameCount','placeProductFrame',source)(document,{location:{search},navigator:{connection:{saveData:dataSaver}},devicePixelRatio:dpr},(n,f)=>events[n]=f,
-    q=>q.includes('reduce')?media:{matches:coarse},width,createRenderedSequence,createRenderedSequence,createScrollPlayhead,heroFrameProgress,heroFrameCount,placeProductFrame);
-  return {calls,events,canvas,stage,classes,button,status,host,hint,media};
+  new Function('document','window','addEventListener','matchMedia','innerWidth','createRenderedSequence','createDetailSequence','createScrollPlayhead','heroFrameProgress','heroFrameCount','heroGestureAtFrame','placeProductFrame',source)(document,{location:{search},navigator:{connection:{saveData:dataSaver}},devicePixelRatio:dpr},(n,f)=>events[n]=f,
+    q=>q.includes('reduce')?media:{matches:coarse},width,createRenderedSequence,createRenderedSequence,createScrollPlayhead,heroFrameProgress,heroFrameCount,heroGestureAtFrame,placeProductFrame);
+  return {calls,events,canvas,stage,scene,classes,button,status,host,hint,media};
 }
 test('phone arrival automatically uses the sharp rendered animation, without importing real-time 3D',()=>{
   const f=arrive();assert.equal(f.calls.length,1);assert.equal(f.calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=hd-1');
@@ -103,6 +103,29 @@ test('the opening poster returns only at the start, with the lifted spoon held a
   player.onPresent(heroFrameCount-1);assert.equal(f.classes.has('is-moving'),true);
   player.onPresent(heroFrameCount-2);assert.equal(f.classes.has('is-moving'),true);
   player.onPresent(0);assert.equal(f.classes.has('is-moving'),false);
+});
+
+test('gesture titles follow the displayed frames, including a reverse scroll and a failed player',()=>{
+  const {scene,calls}=arrive(), player=calls[0];
+  const frames=require('../assets/hero-hd/manifest.json').frames;
+  const present=(name,expected)=>{
+    const index=frames.indexOf(name);
+    assert.ok(index>=0);
+    player.onPresent(index);
+    assert.equal(scene.dataset.gesture,expected);
+  };
+  present('t000.webp',undefined);
+  present('g076.webp','open');
+  present('g134.webp','open');
+  present('g135.webp','plunge');
+  present('g193.webp','plunge');
+  present('g194.webp','savor');
+  present('g193.webp','plunge');
+  present('g134.webp','open');
+  player.onFallback({keptFrame:true});assert.equal(scene.dataset.gesture,'open');
+  player.onFallback();assert.equal(scene.dataset.gesture,undefined);
+  present('g194.webp','savor');
+  player.onError();assert.equal(scene.dataset.gesture,undefined);
 });
 
 test('iPhone prefers the indexed AVC with the exact rendered images as a fallback',()=>{
