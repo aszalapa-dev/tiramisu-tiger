@@ -89,22 +89,3 @@ export function heroFrameProgress(progress) {
   const fraction = span > 0 ? (t - heroGestureSteps[lo]) / span : 0;
   return (heroTurnFrames - 1 + lo + fraction) / last;
 }
-
-// Land the titles at the same poses even when the product's pacing is adjusted.
-function scrollProgressAtFrame(index) {
-  const frameProgress = index / (heroFrameCount - 1);
-  let start = 0;
-  let end = 1;
-  for (let step = 0; step < 24; step++) {
-    const midpoint = (start + end) / 2;
-    if (heroFrameProgress(midpoint) < frameProgress) start = midpoint;
-    else end = midpoint;
-  }
-  return end;
-}
-
-export const heroGestureTitleLandings = {
-  open: scrollProgressAtFrame(heroTurnFrames),
-  plunge: scrollProgressAtFrame(spoonEnters),
-  savor: scrollProgressAtFrame(savorRevealStart),
-};

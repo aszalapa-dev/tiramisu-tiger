@@ -110,32 +110,35 @@
 /* Keep the layer title aligned with the supplied rotation on portrait phones. */
 @media (max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:no-preference) { .angle { top:90svh; } }
 
-/* Titles sit at fixed positions in the scroll stream. The drawn frame sets their brightness. */
-.gesture-titles { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+/* One scroll-linked stack, with the displayed product pose lighting each line. */
+.gesture-titles {
+  position: absolute;
+  inset: 0 2.2% auto;
+  z-index: 2;
+  pointer-events: none;
+  display: grid;
+  transform: translate3d(0, var(--gesture-y, 100svh), 0);
+  opacity: var(--gesture-opacity, 0);
+}
 .gesture-title {
   --gesture-reveal: 0;
   --gesture-leave: 0;
-  position: absolute;
-  inset-inline: 2.2%;
-  top: calc(var(--gesture-position, 100svh) + var(--gesture-top, 45%) - .92em);
   width: max-content;
-  max-width: 95.6%;
-  padding-block: .2em .06em;
+  max-width: 100%;
   margin: 0;
-  color: rgb(240 239 238 / calc(.32 + .68 * var(--gesture-reveal)));
-  font: 900 clamp(34px, 11vw, 22svh)/.9 var(--display);
+  color: rgb(240 239 238 / calc(.32 + .68 * var(--gesture-reveal) * (1 - var(--gesture-leave))));
+  font: 900 clamp(34px, 6.3vw, 14svh)/.92 var(--display);
   letter-spacing: -.05em;
-  opacity: calc(1 - var(--gesture-leave));
 }
-[data-gesture-title="savor"] { --gesture-top: 60%; }
+[data-gesture-title="open"] { padding-top: .16em; }
 .gesture-title[hidden] { display: none; }
 .scene .angle { opacity: calc(1 - var(--layers-title-fade, 0)); }
 .scene[data-gesture] .angle { visibility: hidden; }
 @supports (background-clip: text) or (-webkit-background-clip: text) {
   .gesture-title {
     background-image: linear-gradient(90deg,
-      var(--ivory) calc(var(--gesture-reveal) * 125% - 25%),
-      rgba(240, 239, 238, .32) calc(var(--gesture-reveal) * 125%));
+      rgb(240 239 238 / calc(1 - .68 * var(--gesture-leave))) calc(var(--gesture-reveal) * 125% - 25%),
+      rgb(240 239 238 / .32) calc(var(--gesture-reveal) * 125%));
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -143,8 +146,10 @@
 }
 @media (forced-colors: active) { .gesture-title { color: CanvasText; background: none; } }
 @media (max-width:760px) and (orientation:portrait) {
-  .gesture-title { inset-inline: 5%; max-width: 90%; font-size: clamp(32px, 13vw, 15svh); }
+  .gesture-titles { inset-inline: 5%; }
+  .gesture-title { font-size: clamp(30px, 12vw, 12svh); }
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:1024px) {
-  .gesture-title { inset-inline: 5% 48%; max-width: 47%; font-size: min(7vw, 17svh); }
+  .gesture-titles { inset-inline: 5% 48%; }
+  .gesture-title { font-size: min(7vw, 14svh); }
 }

@@ -1,9 +1,9 @@
 import {placeProductFrame} from './hero-dec01/sequence-framing.js?v=delivery-dec03';
-import {heroGestureTitleLandings} from './hero-dec01/hero-motion.js?v=gesture-scroll';
 
 const journey=document.querySelector('.journey');
 const scene=document.querySelector('.scene');
-const gestureTitles=[...scene.querySelectorAll('[data-gesture-title]')];
+const gestureTitles=document.querySelector('.gesture-titles');
+const layersTitle=document.querySelector('.angle h2');
 const stream=document.querySelector('.story-stream');
 const stage=document.querySelector('#product-stage');
 const poster=document.querySelector('#poster');
@@ -14,7 +14,7 @@ const coarse=matchMedia('(pointer: coarse)');
 const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
 const ease=n=>n*n*(3-2*n);
 let progress=0,target=0,span=1,coverSpan=0,start=0,height=innerHeight,heroHeight=innerHeight,frame=0,lastTime=0;
-let compact=false,earlyTarget=null,measuredWidth=innerWidth;
+let compact=false,layersBottom=0,earlyTarget=null,measuredWidth=innerWidth;
 let posterRect,turnOffset=0,turnScale=1,turnOrigin=0;
 const [anchorX,anchorY,sourceDiameter,left,right,top,bottom]=poster.dataset.productLock.split(' ').map(Number);
 const posterSource={width:Number(poster.getAttribute('width')),height:Number(poster.getAttribute('height')),
@@ -84,6 +84,7 @@ function measure(){
   coverSpan=nextSection?Math.max(0,-parseFloat(getComputedStyle(nextSection).marginTop)||0):0;
   span=Math.max(1,journey.offsetHeight-heroHeight-coverSpan);
   const streamTop=stream.getBoundingClientRect().top;
+  layersBottom=layersTitle?layersTitle.getBoundingClientRect().bottom-streamTop:0;
   compact=innerWidth<=760||(coarse.matches&&innerWidth<=1024);
   posterRect=placeProductFrame(posterSource,stage.clientWidth,stage.clientHeight,0,compact,{largerPortrait:compact});
   turnOffset=0;turnScale=1;
@@ -108,10 +109,13 @@ function paintHero(){
   if(!poster.classList.contains('poster-framed'))poster.classList.add('poster-framed');
   const y=progress*span;
   styleValue(stream,'transform',reduce.matches?'none':'translate3d(0,'+(-y).toFixed(2)+'px,0)');
-  // The titles share the stream transform. Their offsets only change with layout.
-  for(const title of gestureTitles){
-    const position=heroGestureTitleLandings[title.dataset.gestureTitle]*span;
-    styleValue(title,'--gesture-position',position.toFixed(2)+'px',true);
+  // Move the three lines together; the portrait layout keeps them above the can.
+  if(gestureTitles){
+    const portrait=compact&&heroHeight>=innerWidth*1.25;
+    const top=heroHeight*(portrait ? .62-.52*progress : .99-.78*progress);
+    const opacity=clamp((top+y-layersBottom)/(heroHeight*.10));
+    styleValue(gestureTitles,'--gesture-y',top.toFixed(2)+'px',true);
+    styleValue(gestureTitles,'--gesture-opacity',opacity.toFixed(3),true);
   }
   // Keep the initial can movement at its previous scroll distance.
   const approach=1-ease(clamp(progress/.40));
