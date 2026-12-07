@@ -31,10 +31,10 @@
 .dealer-list-heading h3{font:800 25px/1.1 var(--display);margin:0 0 8px}
 .dealer-list-heading p{font-size:12px;line-height:1.4}
 .dealer-list{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9e7c6a #f0efee;position:relative;min-height:0;flex:1}
-.dealer-card{display:flex;gap:13px;width:100%;padding:22px 18px;text-align:left;background:transparent;color:var(--chocolate);border:0;border-bottom:1px solid #2b16111c;cursor:pointer;transition:background .2s}
+.dealer-card{display:flex;gap:13px;width:100%;padding:12px 18px;text-align:left;background:transparent;color:var(--chocolate);border:0;border-bottom:1px solid #2b16111c;cursor:pointer;transition:background .2s}
 .dealer-card:hover,.dealer-card[aria-pressed="true"]{background:#f2e9df}
 .dealer-card:disabled{cursor:default}
-.dealer-card strong{display:block;font:800 19px/1.2 var(--display);margin-bottom:8px}
+.dealer-card strong{display:block;font:800 19px/1.2 var(--display);margin-bottom:6px}
 .dealer-card span span{display:block;font:400 13px/1.6 var(--body)}
 .dealer-number{font:700 12px/1.5 var(--body);padding-top:2px;opacity:.6}
 .home-map .dealer-layout #dealer-map{height:516px}
@@ -50,7 +50,7 @@
  .dealer-layout{grid-template-columns:minmax(0,1fr);gap:15px}
  .dealer-sidebar{height:auto}
  .dealer-list-heading{padding:17px 18px 14px}
- .dealer-list{--dealer-row-height:132px;max-height:calc(3 * var(--dealer-row-height))}
- .dealer-card{min-height:var(--dealer-row-height);padding:16px 18px}
+ .dealer-list{--dealer-row-height:116px;max-height:calc(3 * var(--dealer-row-height))}
+ .dealer-card{min-height:var(--dealer-row-height);padding:10px 18px}
  .home-map .dealer-layout #dealer-map{height:390px}
 }
