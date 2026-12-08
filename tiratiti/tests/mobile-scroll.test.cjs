@@ -124,15 +124,20 @@ test('mobile ingredients reveal in order without moving beyond the page width',(
   for(const row of rows)assert.match(row.style.transform,/^translate3d\(0(?:\.00)?px,/);
 });
 
-test('the three gesture titles rise together at a steady fraction of native scroll',()=>{
+test('the three gesture titles enter from the bottom and continue rising together',()=>{
   const p=page();
   const top=()=>Number.parseFloat(p.gestureTitles.values['--gesture-y']);
-  const opacity=()=>Number(p.gestureTitles.values['--gesture-opacity']);
-  assert.equal(opacity(),0,'The captions clear the previous heading before appearing');
+  assert.ok(top()>p.scene.clientHeight,'The paragraph starts below the visible scene');
+  p.scroll(400);const entry=top();
+  assert.ok(entry>=p.scene.clientHeight,'The paragraph is still below the bottom before entry');
+  p.scroll(440);
+  assert.equal(entry-top(),40,'The paragraph enters from below at the same pace as the layers heading');
+  assert.ok(top()<p.scene.clientHeight,'The first line has started entering from the bottom');
   p.scroll(650);const early=top();
-  assert.ok(Number.isFinite(early)&&opacity()>0,'The paragraph is visible before opening');
-  p.scroll(700);const firstRise=early-top();
-  p.scroll(750);const secondRise=early-firstRise-top();
+  assert.ok(early<p.scene.clientHeight*.8,'The paragraph is visible before opening');
+  p.scroll(900);const beforeSlowRise=top();
+  p.scroll(950);const firstRise=beforeSlowRise-top();
+  p.scroll(1000);const secondRise=beforeSlowRise-firstRise-top();
   assert.ok(firstRise>0&&firstRise<25,'The paragraph rises more slowly than the page');
   assert.ok(Math.abs(firstRise-secondRise)<.02,'Equal scroll steps move the whole paragraph equally');
   p.scroll(1200);assert.ok(top()>0&&top()<early);

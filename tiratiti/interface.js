@@ -109,13 +109,13 @@ function paintHero(){
   if(!poster.classList.contains('poster-framed'))poster.classList.add('poster-framed');
   const y=progress*span;
   styleValue(stream,'transform',reduce.matches?'none':'translate3d(0,'+(-y).toFixed(2)+'px,0)');
-  // Move the three lines together; the portrait layout keeps them above the can.
   if(gestureTitles){
     const portrait=compact&&heroHeight>=innerWidth*1.25;
-    const top=heroHeight*(portrait ? .62-.52*progress : .99-.78*progress);
-    const opacity=clamp((top+y-layersBottom)/(heroHeight*.10));
+    // Enter with the story stream, then let the stack keep rising at a slower pace.
+    const entryTop=Math.max(layersBottom+heroHeight*.10,heroHeight+span*.22)-y;
+    const slowTop=heroHeight*(portrait ? .62-.52*progress : .99-.78*progress);
+    const top=Math.max(entryTop,slowTop);
     styleValue(gestureTitles,'--gesture-y',top.toFixed(2)+'px',true);
-    styleValue(gestureTitles,'--gesture-opacity',opacity.toFixed(3),true);
   }
   // Keep the initial can movement at its previous scroll distance.
   const approach=1-ease(clamp(progress/.40));

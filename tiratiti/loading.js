@@ -105,15 +105,11 @@ function showGestureTitle(index = -1) {
 
   const reveal = heroGestureReveal(index);
   scene.style.setProperty('--layers-title-fade', reveal.layersFade);
-  gestureTitles.forEach((title, order) => {
-    const white = reveal[title.dataset.gestureTitle];
-    const leaving = reveal[gestureTitles[order + 1]?.dataset.gestureTitle] ?? 0;
-    const hidden = index < 0;
+  const hidden = index < 0;
+  for (const title of gestureTitles) {
     if (title.hidden !== hidden) title.hidden = hidden;
-    if (hidden) return;
-    title.style.setProperty('--gesture-reveal', white);
-    title.style.setProperty('--gesture-leave', leaving);
-  });
+    if (!hidden) title.style.setProperty('--gesture-reveal', reveal[title.dataset.gestureTitle]);
+  }
 }
 
 function startHero(){
