@@ -110,14 +110,13 @@
 /* Keep the layer title aligned with the supplied rotation on portrait phones. */
 @media (max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:no-preference) { .angle { top:90svh; } }
 
-/* One scroll-linked stack, with the displayed product pose lighting each line. */
+/* Fixed in the story stream, with enough space to read each word at its gesture. */
 .gesture-titles {
   position: absolute;
-  inset: 0 2.2% auto;
-  z-index: 2;
+  inset: 263svh 2.2% auto;
   pointer-events: none;
   display: grid;
-  transform: translate3d(0, var(--gesture-y, 100svh), 0);
+  row-gap: 4svh;
 }
 .gesture-title {
   --gesture-reveal: 0;
@@ -143,6 +142,7 @@
   }
 }
 @media (forced-colors: active) { .gesture-title { color: CanvasText; background: none; } }
+@media (max-width:760px) { .gesture-titles { inset-block-start: 241svh; } }
 @media (max-width:760px) and (orientation:portrait) {
   .gesture-titles { inset-inline: 5%; }
   .gesture-title { font-size: clamp(30px, 12vw, 12svh); }

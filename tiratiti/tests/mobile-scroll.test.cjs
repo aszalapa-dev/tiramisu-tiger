@@ -23,8 +23,7 @@ function page({width=390,height=700,reduced=false,coarse=true,ingredientList=fal
     };
   }
   const journey=element('journey'),scene=element('scene'),stream=element('stream'),stage=element('stage'),decoration=element('decoration'),heroTitle=element('hero-title'),poster=element('poster');
-  const gestureTitles=element('gesture-titles'),layersTitle=element('layers-title');
-  layersTitle.getBoundingClientRect=()=>({bottom:720-context.scrollY});
+  const gestureTitles=element('gesture-titles');
   if(ingredientList){
     decoration.hasAttribute=name=>name==='data-ingredient-scroll';
     decoration.children=[element('mascarpone'),element('eggs'),element('biscuits')];
@@ -34,7 +33,7 @@ function page({width=390,height=700,reduced=false,coarse=true,ingredientList=fal
   poster.getAttribute=posterAttribute;poster.dataset.productLock=posterAttribute('data-product-lock');
   stage.clientWidth=width;stage.clientHeight=height;
   journey.nextElementSibling=element('story');journey.offsetHeight=3290;scene.clientHeight=700;scene.offsetHeight=700;
-  const nodes={'.journey':journey,'.scene':scene,'.story-stream':stream,'#product-stage':stage,'#poster':poster,'.opening h1':heroTitle,'.gesture-titles':gestureTitles,'.angle h2':layersTitle};
+  const nodes={'.journey':journey,'.scene':scene,'.story-stream':stream,'#product-stage':stage,'#poster':poster,'.opening h1':heroTitle,'.gesture-titles':gestureTitles};
   const media={matches:reduced,addEventListener:(name,fn)=>listen('reduce:'+name,fn)};
   const document={hidden:false,body:element('body'),documentElement:{classList:classes()},fonts:{ready:new Promise(()=>{})},
     querySelector:selector=>nodes[selector],querySelectorAll:()=>[decoration],addEventListener:listen};
@@ -124,26 +123,20 @@ test('mobile ingredients reveal in order without moving beyond the page width',(
   for(const row of rows)assert.match(row.style.transform,/^translate3d\(0(?:\.00)?px,/);
 });
 
-test('the three gesture titles enter from the bottom and continue rising together',()=>{
-  const p=page();
-  const top=()=>Number.parseFloat(p.gestureTitles.values['--gesture-y']);
-  assert.ok(top()>p.scene.clientHeight,'The paragraph starts below the visible scene');
-  p.scroll(400);const entry=top();
-  assert.ok(entry>=p.scene.clientHeight,'The paragraph is still below the bottom before entry');
-  p.scroll(440);
-  assert.equal(entry-top(),40,'The paragraph enters from below at the same pace as the layers heading');
-  assert.ok(top()<p.scene.clientHeight,'The first line has started entering from the bottom');
-  p.scroll(650);const early=top();
-  assert.ok(early<p.scene.clientHeight*.8,'The paragraph is visible before opening');
-  p.scroll(900);const beforeSlowRise=top();
-  p.scroll(950);const firstRise=beforeSlowRise-top();
-  p.scroll(1000);const secondRise=beforeSlowRise-firstRise-top();
-  assert.ok(firstRise>0&&firstRise<25,'The paragraph rises more slowly than the page');
-  assert.ok(Math.abs(firstRise-secondRise)<.02,'Equal scroll steps move the whole paragraph equally');
-  p.scroll(1200);assert.ok(top()>0&&top()<early);
-  p.scroll(650);assert.equal(top(),early);
+
+test('the gesture titles share the layers title scroll movement in both directions',()=>{
   const html=fs.readFileSync(path.join(sourceRoot,'index.html'),'utf8');
-  assert.match(html,/<\/section>\s*<\/div>\s*<div class="gesture-titles">[\s\S]*?<\/div>\s*<div class="product-stage/);
+  assert.match(html,/<div class="story-stream">[\s\S]*?class="scroll-panel chapter angle"[\s\S]*?<div class="gesture-titles">[\s\S]*?<\/div>\s*<\/div>\s*<div class="product-stage/);
+  const css=fs.readFileSync(path.join(sourceRoot,'loading.css'),'utf8');
+  const gestureLayout=css.match(/\.gesture-titles\s*{([^}]+)}/)?.[1];
+  assert.match(gestureLayout,/position:\s*absolute/);
+  assert.doesNotMatch(gestureLayout,/\b(transform|transition|animation):/);
+  const p=page();
+  for(const y of [0,440,650,900,950,1000,1200,1000,950,650,0]){
+    p.scroll(y);
+    assert.equal(p.stream.style.transform,'translate3d(0,'+(-y).toFixed(2)+'px,0)');
+    assert.equal(p.gestureTitles.values['--gesture-y'],undefined,'The stack has no separate scroll movement');
+  }
 });
 
 test('unchanged native scroll positions do not rewrite hero transforms',()=>{
