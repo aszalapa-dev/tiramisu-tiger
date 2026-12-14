@@ -2,7 +2,7 @@ import { createRenderedSequence as createDetailSequence } from './sequence-playb
 import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=delivery-dec03';
 import { createScrollPlayhead } from './hero-dec01/scroll-playhead.js?v=delivery-dec03';
 import { createHeroDetail } from './hero-dec01/hero-detail.js?v=delivery-dec03';
-import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-paragraph';
+import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-circles';
 import { placeProductFrame } from './hero-dec01/sequence-framing.js?v=delivery-dec03';
 
 const stage=document.querySelector('#product-stage');

@@ -25,7 +25,7 @@ export function heroGestureReveal(index) {
     layersFade: revealBetween(index, 160, heroTurnFrames),
     open: revealBetween(index, heroTurnFrames, heroTurnFrames + 23),
     plunge: revealBetween(index, spoonEnters, spoonEnters + 18),
-    savor: revealBetween(index, savorRevealStart, biteClearsRim + 12),
+    savor: revealBetween(index, savorRevealStart, biteClearsRim + 6),
   };
 }
 

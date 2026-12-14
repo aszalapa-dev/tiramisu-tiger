@@ -143,7 +143,7 @@ test('gesture titles follow the displayed frames, including a reverse scroll and
   present('g194.webp','savor');
   assert.ok(white(2)>0);
   assert.deepEqual(visible(),all);
-  present('g206.webp','savor');
+  present('g200.webp','savor');
   assert.deepEqual(visible(),all);
   assert.deepEqual(whitening(),[1,1,1]);
   present('g193.webp','plunge');
