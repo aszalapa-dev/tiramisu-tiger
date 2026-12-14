@@ -110,13 +110,14 @@
 /* Keep the layer title aligned with the supplied rotation on portrait phones. */
 @media (max-width:760px) and (orientation:portrait) and (prefers-reduced-motion:no-preference) { .angle { top:90svh; } }
 
-/* Fixed in the story stream, with enough space to read each word at its gesture. */
+/* Let the first word enter before the lid moves. The fixed rows keep Savoure in view for the bite. */
 .gesture-titles {
   position: absolute;
-  inset: 263svh 2.2% auto;
+  inset: 248svh 2.2% auto;
   pointer-events: none;
   display: grid;
-  row-gap: 4svh;
+  grid-template-rows: repeat(2, 22svh) auto;
+  align-items: start;
 }
 .gesture-title {
   --gesture-reveal: 0;
@@ -142,7 +143,7 @@
   }
 }
 @media (forced-colors: active) { .gesture-title { color: CanvasText; background: none; } }
-@media (max-width:760px) { .gesture-titles { inset-block-start: 241svh; } }
+@media (max-width:760px) { .gesture-titles { inset-block-start: 230svh; grid-template-rows: repeat(2, 16svh) auto; } }
 @media (max-width:760px) and (orientation:portrait) {
   .gesture-titles { inset-inline: 5%; }
   .gesture-title { font-size: clamp(30px, 12vw, 12svh); }
