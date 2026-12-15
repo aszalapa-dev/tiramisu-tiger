@@ -202,6 +202,7 @@ addEventListener('tiratiti-flavor',event=>{
   dialogPlayer?.dispose();dialogPlayer=null;
   const host=document.querySelector('#dialog-visual');
   const hint=document.querySelector('.drag-hint');
+  if(!host||!hint)return;
   host.replaceChildren();
   const photo=document.createElement('img');
   photo.src=flavor==='classique'?'assets/classique.webp?v=opposite-tab-27':flavor==='speculoos'?'assets/photos/packshot-speculoos.webp':'assets/photos/packshot-special.webp';

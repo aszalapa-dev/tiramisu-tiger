@@ -238,25 +238,3 @@ for(const {el} of scrollGestureTitles)sceneResize.observe(el);
 new ResizeObserver(()=>{pageDirty=true;schedule();}).observe(document.body);
 document.fonts.ready.then(()=>{measureDirty=true;pageDirty=true;schedule();});
 schedule();
-
-const dialog=document.querySelector('#flavor-dialog');
-const recipes={
-  classique:{title:'Le Classique',description:'Boudoirs imbibés de café, crème au mascarpone et voile de cacao. Celui avec lequel tout a commencé.'},
-  speculoos:{title:'Le Spéculos',description:'Du spéculos et notre crème au mascarpone. L’accent belge lui va bien.'},
-  special:{title:'Le Spécial',description:'Des biscuits Pane di Stelle au cacao et notre crème au mascarpone. Pour ceux qui ont un faible pour le chocolat.'}
-};
-document.querySelectorAll('[data-flavor]').forEach(button=>button.addEventListener('click',()=>{
-  const flavor=button.dataset.flavor;
-  if(!recipes[flavor])return;
-  document.querySelector('#dialog-title').textContent=recipes[flavor].title;
-  document.querySelector('#dialog-description').textContent=recipes[flavor].description;
-  document.querySelector('#dialog-visual').style.backgroundColor=flavor==='speculoos'?'var(--brick)':'var(--blue)';
-  dialog.dataset.flavor=flavor;
-  dialog.querySelector('.drag-hint').hidden=flavor==='special';
-  dialog.showModal();document.body.classList.add('modal-open');
-  dispatchEvent(new CustomEvent('tiratiti-flavor',{detail:{flavor}}));
-}));
-document.querySelectorAll('.dialog-close,.dialog-close-text').forEach(button=>button.addEventListener('click',()=>dialog.close()));
-dialog.addEventListener('click',e=>{if(e.target===dialog){const r=dialog.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close();}});
-dialog.addEventListener('close',()=>{document.body.classList.remove('modal-open');dispatchEvent(new Event('tiratiti-dialog-close'));});
-
