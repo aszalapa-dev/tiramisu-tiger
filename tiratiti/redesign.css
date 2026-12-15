@@ -125,6 +125,7 @@ footer{padding:45px 2.2% 22px;background:var(--deep-brown);color:var(--gold)}.fo
   .card-copy{padding:23px 18px}.card-top{font-size:8px}.card-copy>p{font-size:13px}.card-copy h3{font-size:28px}
 }
 @media(max-width:900px){
+  .inside-copy{padding-block:26px}
   .header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding-inline:4%}.desktop-nav{display:none!important}.menu-button{display:flex;justify-self:start}
   .craft-heading{grid-template-columns:1fr}.craft-heading h2{font-size:7.5vw}.craft-story{max-width:590px;margin-top:30px}
   .flavor-grid{grid-template-columns:1fr;max-width:600px;gap:32px}.card-art{height:460px}.halo{font-size:8vw}.special-wordmark{font-size:94px}
@@ -355,7 +356,8 @@ footer{padding:45px 2.2% 22px;background:var(--deep-brown);color:var(--gold)}.fo
 .craft-image{opacity:var(--photo-opacity,1);translate:0 var(--photo-offset,0px)}
 @media(prefers-reduced-motion:reduce){.craft-image{opacity:1;translate:none}}
 /* Photos de maquette : sources existantes, recadrage adapté aux emplacements. */
-.inside-photo>img{object-position:50% 50%}
+.inside-photo{background:#f2ede7}
+.inside-photo>img{object-position:49% 50%}
 .packaging-benefits article:first-child .benefit-image img{object-fit:cover;transform:none;object-position:40% 50%}
 .packaging-benefits article:hover .benefit-image img{transform:scale(1.035)}
 .packaging-benefits article:last-child .benefit-image img{object-position:50% 50%}
