@@ -367,10 +367,7 @@ footer{padding:45px 2.2% 22px;background:var(--deep-brown);color:var(--gold)}.fo
 .moment-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:58% 50%}
 .flavor-card .card-art{background:#fff;padding:0}
 .card-art .halo{color:var(--chocolate);opacity:.12;z-index:2}
-.classique .card-art{--packshot-clip:url(#packshot-classique)}
-.speculoos .card-art{--packshot-clip:url(#packshot-speculos)}
-.special .card-art{--packshot-clip:url(#packshot-special)}
-.flavor-card .card-art .product-packshot{position:absolute;inset:0;margin:auto;width:auto;height:82%;max-width:none;transform:none;clip-path:var(--packshot-clip)}
+.flavor-card .card-art .product-packshot{position:absolute;inset:-10% 0;width:100%;height:120%;object-fit:contain;transform:none}
 .flavor-card .card-art:hover .product-packshot{transform:scale(1.035)}
 .dialog-visual.has-product-photo{background:#fff;overflow:hidden}
 .dialog-visual .dialog-packshot{inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1.2)}
