@@ -354,9 +354,7 @@ footer{padding:45px 2.2% 22px;background:var(--deep-brown);color:var(--gold)}.fo
 .moment-photo img{display:block;width:100%;height:100%;object-fit:cover;object-position:58% 50%}
 .card-art{position:relative;overflow:hidden;isolation:isolate;width:100%;aspect-ratio:5/6;flex:none;background:#f3e7dd}
 .card-art .product-packshot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-/* Harmonise le fond blanc et la taille du Spécial avec les photos studio. */
-.special .card-art{background:radial-gradient(ellipse closest-side,#fff 60%,transparent),linear-gradient(115deg,#faeee4,#deccc0)}
-.special .product-packshot{width:113%;max-width:none;left:-6.5%;mix-blend-mode:multiply}
+.special .product-packshot{object-position:center 19%}
 .dialog-visual.has-product-photo{background:#fff;overflow:hidden}
 .dialog-visual .dialog-packshot{inset:0;width:100%;height:100%;object-fit:contain;transform:scale(1.2)}
 @media(max-width:760px){.moment-photo img{object-position:52% 50%}}
