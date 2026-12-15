@@ -13,7 +13,7 @@ const clamp=(n,a=0,b=1)=>Math.min(b,Math.max(a,n));
 const ease=n=>n*n*(3-2*n);
 let progress=0,target=0,span=1,coverSpan=0,start=0,height=innerHeight,heroHeight=innerHeight,frame=0,lastTime=0;
 let compact=false,earlyTarget=null,measuredWidth=innerWidth;
-let posterRect,turnOffset=0,turnScale=1,turnOrigin=0;
+let posterRect,turnOffset=0,turnScale=1,turnOrigin=0,rimY=0;
 const [anchorX,anchorY,sourceDiameter,left,right,top,bottom]=poster.dataset.productLock.split(' ').map(Number);
 const posterSource={width:Number(poster.getAttribute('width')),height:Number(poster.getAttribute('height')),
   framing:{productLock:{uprightTurn:true,frames:[[anchorX,anchorY,sourceDiameter]],left,right,top,bottom}}};
@@ -57,6 +57,8 @@ const blocks=[...stream.querySelectorAll('[data-reveal]')].map(el=>{
   return {el,words:[...el.querySelectorAll('.reveal-word')],hero:stream.contains(el),offset:0};
 });
 const heroBlocks=blocks.filter(b=>b.hero);
+const scrollGestureTitles=[...stream.querySelectorAll('[data-gesture-title="plunge"],[data-gesture-title="savor"]')]
+  .map(el=>({el,center:0}));
 const pendingReveals=new Set();
 const revealObserver=new IntersectionObserver(entries=>{
   for(const entry of entries)if(entry.isIntersecting){pendingReveals.add(entry.target);revealObserver.unobserve(entry.target);}
@@ -96,6 +98,13 @@ function measure(){
     }
   }
   for(const block of heroBlocks)block.offset=block.el.getBoundingClientRect().top-streamTop;
+  // Use the can's lowered position during the spoon sequence.
+  rimY=heroHeight*.68-top*posterRect.diameter;
+  for(const title of scrollGestureTitles){
+    if(title.el.hidden)continue;
+    const rect=title.el.getBoundingClientRect();
+    title.center=rect.top+rect.height/2-streamTop;
+  }
   measureDirty=false;heroDirty=true;
 }
 function paintHero(){
@@ -119,6 +128,12 @@ function paintHero(){
       const f=reduce.matches?1:clamp(reveal*block.words.length-i);
       styleValue(word,'opacity',String(.2+.8*f));
     });
+  }
+  const gestureFadeDistance=heroHeight*.22;
+  for(const {el,center} of scrollGestureTitles){
+    if(el.hidden)continue;
+    const reveal=clamp(1+(rimY-center+y)/gestureFadeDistance);
+    styleValue(el,'--gesture-reveal',ease(reveal).toFixed(4),true);
   }
   dispatchEvent(new CustomEvent('tiratiti-scroll',{detail:{progress,inputProgress:target,paused:userPaused||reduce.matches,reduced:reduce.matches}}));
   heroDirty=false;
@@ -219,6 +234,7 @@ addEventListener('resize',()=>{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){lastTime=0;heroDirty=true;schedule();}});
 const sceneResize=new ResizeObserver(()=>{measureDirty=true;pageDirty=true;schedule();});
 for(const element of [journey,scene,stage])sceneResize.observe(element);
+for(const {el} of scrollGestureTitles)sceneResize.observe(el);
 new ResizeObserver(()=>{pageDirty=true;schedule();}).observe(document.body);
 document.fonts.ready.then(()=>{measureDirty=true;pageDirty=true;schedule();});
 schedule();

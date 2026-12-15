@@ -6,7 +6,6 @@ export const heroFrameCount = 337;
 // Zero-based positions in the rendered sequence. The gesture starts at g076.
 const spoonEnters = heroTurnFrames + (135 - 76);
 const biteClearsRim = heroTurnFrames + (194 - 76);
-const savorRevealStart = biteClearsRim - 2;
 
 export function heroGestureAtFrame(index) {
   if (index >= biteClearsRim) return 'savor';
@@ -19,13 +18,11 @@ function revealBetween(index, start, end) {
   return value * value * (3 - 2 * value);
 }
 
-// Whitening follows the drawn product pose independently of the text's position.
+// The layers title and Décapsule are still tied to the drawn opening poses.
 export function heroGestureReveal(index) {
   return {
     layersFade: revealBetween(index, 160, heroTurnFrames),
     open: revealBetween(index, heroTurnFrames, heroTurnFrames + 23),
-    plunge: revealBetween(index, spoonEnters, spoonEnters + 18),
-    savor: revealBetween(index, savorRevealStart, biteClearsRim + 6),
   };
 }
 

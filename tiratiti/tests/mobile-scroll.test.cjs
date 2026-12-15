@@ -24,6 +24,11 @@ function page({width=390,height=700,reduced=false,coarse=true,ingredientList=fal
   }
   const journey=element('journey'),scene=element('scene'),stream=element('stream'),stage=element('stage'),decoration=element('decoration'),heroTitle=element('hero-title'),poster=element('poster');
   const gestureTitles=element('gesture-titles');
+  gestureTitles.children=[element('plunge'),element('savor')];
+  gestureTitles.children.forEach((title,index)=>{
+    title.getBoundingClientRect=()=>({top:1550+220*index-context.scrollY,height:44});
+  });
+  stream.querySelectorAll=selector=>selector==="[data-gesture-title=\"plunge\"],[data-gesture-title=\"savor\"]"?gestureTitles.children:[];
   if(ingredientList){
     decoration.hasAttribute=name=>name==='data-ingredient-scroll';
     decoration.children=[element('mascarpone'),element('eggs'),element('biscuits')];
@@ -137,6 +142,19 @@ test('the gesture titles share the layers title scroll movement in both directio
     assert.equal(p.stream.style.transform,'translate3d(0,'+(-y).toFixed(2)+'px,0)');
     assert.equal(p.gestureTitles.values['--gesture-y'],undefined,'The stack has no separate scroll movement');
   }
+});
+
+test('plunge and savor turn fully white at rim height on the same reversible scroll',()=>{
+  const p=page();
+  const white=()=>p.gestureTitles.children.map(title=>Number(title.values['--gesture-reveal']));
+  p.scroll(1100);assert.deepEqual(white(),[0,0]);
+  p.scroll(1200);const opening=white();
+  assert.ok(opening[0]>0&&opening[0]<1);assert.equal(opening[1],0);
+  p.scroll(1280);assert.deepEqual(white(),[1,0]);
+  p.scroll(1450);const bite=white();
+  assert.equal(bite[0],1);assert.ok(bite[1]>0&&bite[1]<1);
+  p.scroll(1500);assert.deepEqual(white(),[1,1]);
+  p.scroll(1200);assert.deepEqual(white(),opening);
 });
 
 test('unchanged native scroll positions do not rewrite hero transforms',()=>{

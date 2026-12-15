@@ -109,7 +109,7 @@ test('the opening poster returns only at the start, with the lifted spoon held a
   player.onPresent(0);assert.equal(f.classes.has('is-moving'),false);
 });
 
-test('gesture titles follow the displayed frames, including a reverse scroll and a failed player',()=>{
+test('gesture visibility and Décapsule follow the presented frames without overriding scroll gradients',()=>{
   const {scene,headings,calls}=arrive(), player=calls[0];
   const visible=()=>headings.filter(heading=>!heading.hidden).map(heading=>heading.dataset.gestureTitle);
   const frames=require('../assets/hero-hd/manifest.json').frames;
@@ -121,35 +121,36 @@ test('gesture titles follow the displayed frames, including a reverse scroll and
   };
   const all=['open','plunge','savor'];
   const white=title=>headings[title].values['--gesture-reveal'];
-  const whitening=()=>headings.map((_,title)=>white(title));
   assert.deepEqual(visible(),[]);
   present('t000.webp',undefined);
-  assert.deepEqual(whitening(),[0,0,0]);
+  assert.equal(white(0),0);
   assert.deepEqual(visible(),all);
   present('g076.webp','open');
   present('g087.webp','open');
   assert.ok(white(0)>0&&white(0)<1);
-  assert.equal(white(1),0);
+  headings[1].values['--gesture-reveal']=.5;
+  headings[2].values['--gesture-reveal']=.2;
   present('g135.webp','plunge');
   present('g145.webp','plunge');
   assert.deepEqual(visible(),all);
   assert.equal(white(0),1);
-  assert.ok(white(1)>0&&white(1)<1);
+  assert.equal(white(1),.5);
   assert.ok(headings.every(heading=>!Object.hasOwn(heading.values,'--gesture-leave')));
   present('g160.webp','plunge');
   assert.deepEqual(visible(),all);
   present('g185.webp','plunge');
-  assert.deepEqual(whitening(),[1,1,0]);
+  assert.equal(white(2),.2);
   present('g194.webp','savor');
-  assert.ok(white(2)>0);
+  assert.equal(white(2),.2);
   assert.deepEqual(visible(),all);
   present('g200.webp','savor');
   assert.deepEqual(visible(),all);
-  assert.deepEqual(whitening(),[1,1,1]);
+  assert.equal(white(0),1);
   present('g193.webp','plunge');
   assert.deepEqual(visible(),all);
   present('g134.webp','open');
-  assert.deepEqual(whitening(),[1,0,0]);
+  assert.equal(white(0),1);
+  assert.deepEqual([white(1),white(2)],[.5,.2]);
   player.onFallback({keptFrame:true});assert.equal(scene.dataset.gesture,'open');
   player.onFallback();assert.equal(scene.dataset.gesture,undefined);assert.deepEqual(visible(),[]);
   present('g194.webp','savor');
