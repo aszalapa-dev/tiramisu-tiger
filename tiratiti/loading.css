@@ -116,7 +116,7 @@
   inset: 204svh 2.2% auto;
   pointer-events: none;
   display: grid;
-  grid-template-rows: 37svh 42svh auto;
+  grid-template-rows: 45svh 42svh auto;
   align-items: start;
 }
 .gesture-title {
@@ -143,7 +143,7 @@
   }
 }
 @media (forced-colors: active) { .gesture-title { color: CanvasText; background: none; } }
-@media (max-width:760px) { .gesture-titles { inset-block-start: 190svh; grid-template-rows: repeat(2, 33svh) auto; } }
+@media (max-width:760px) { .gesture-titles { inset-block-start: 190svh; grid-template-rows: 41svh 33svh auto; } }
 @media (max-width:760px) and (orientation:portrait) {
   .gesture-titles { inset-inline: 5%; }
   .gesture-title { font-size: clamp(30px, 12vw, 12svh); }
