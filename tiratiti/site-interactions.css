@@ -43,8 +43,7 @@
 
 .mobile-menu{position:fixed;inset:0;margin:0;width:100%;max-width:100%;height:100svh;padding:25px 6% 35px;overflow-y:auto}
 .mobile-menu[open]{display:flex;flex-direction:column;grid-template-columns:none}
-.mobile-menu .menu-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:48px}
-.mobile-menu .menu-heading>span{font:900 30px/1 var(--display,Arial,sans-serif);letter-spacing:-.05em}
+.mobile-menu .menu-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:28px}
 .mobile-menu nav{display:flex;flex-direction:column;margin-bottom:38px}
 .mobile-menu nav a{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 0;border-top:1px solid #2b161155;font:900 clamp(32px,8vw,60px)/1 var(--display,Arial,sans-serif);letter-spacing:-.045em;color:inherit;text-decoration:none;transition:padding .2s}
 .mobile-menu nav a:last-child{border-bottom:1px solid #2b161155}
@@ -59,7 +58,7 @@
 .shop-drawer .shop-special{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;width:100%;height:180px;background:var(--blue);color:var(--chocolate);font-size:19px}
 .shop-drawer .shop-special strong{font:900 28px/.9 var(--display);letter-spacing:-.05em;transform:rotate(-8deg)}
 .shop-drawer .shop-special small{font-size:7px;letter-spacing:.07em}
-.mobile-menu .menu-heading img{display:block;width:157px;height:auto}
+.mobile-menu .menu-heading img{display:block;width:132px;height:auto;filter:brightness(0) invert(.11) sepia(1) saturate(3) hue-rotate(330deg)}
 .mobile-menu .menu-secondary{margin-top:auto;display:flex;flex-direction:column;gap:22px;font-size:17px;font-weight:700}
 .mobile-menu .menu-secondary a{text-decoration:underline;text-underline-offset:6px}
 @media(max-width:480px){

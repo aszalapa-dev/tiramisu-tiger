@@ -7,7 +7,7 @@
   menu.id = 'mobile-menu';
   menu.setAttribute('aria-label', 'Navigation');
   menu.innerHTML = `
-    <div class="menu-heading"><a href="${home}#accueil" aria-label="Tiratiti, accueil"><img src="assets/logo-tiratiti-ink.svg" alt="Tiratiti" width="157" height="48"></a><button type="button" data-close-dialog aria-label="Fermer le menu" autofocus>×</button></div>
+    <div class="menu-heading"><a href="${home}#accueil" aria-label="Tiratiti, accueil"><img src="assets/logo-tiratiti-r.webp" alt="Tiratiti — Your Homemade Tiramisu" width="768" height="576"></a><button type="button" data-close-dialog aria-label="Fermer le menu" autofocus>×</button></div>
     <nav aria-label="Navigation mobile"><a href="${home}#histoire">L’HISTOIRE </a><a href="${home}#parfums">LES GOÛTS </a><a href="${home}#ou-nous-trouver">OÙ NOUS TROUVER </a></nav>
     <div class="menu-secondary"><a href="revendeurs.html#contact">Devenir revendeur</a><a href="${home}#evenements">Pour vos événements</a></div>`;
 
