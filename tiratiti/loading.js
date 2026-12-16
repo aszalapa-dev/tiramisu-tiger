@@ -1,7 +1,7 @@
-import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=intro-16';
+import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=sharp-16';
 import { createScrollPlayhead } from './hero-dec01/scroll-playhead.js?v=delivery-dec03';
-import { createHeroDetail } from './hero-dec01/hero-detail.js?v=delivery-dec03';
-import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-rim';
+import { createHeroDetail } from './hero-dec01/hero-detail.js?v=sharp-16';
+import { heroFrameProgress, heroFrameCount, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-rim';
 import { placeProductFrame } from './hero-dec01/sequence-framing.js?v=delivery-dec03';
 
 const stage=document.querySelector('#product-stage');
@@ -30,7 +30,7 @@ function needsHDPoses(){
   const fit=placeProductFrame({width:1,height:1,framing:{productLock:lock}},stage?.clientWidth||0,stage?.clientHeight||0,0,false);
   return (fit?.diameter||0)*Math.min(window.devicePixelRatio||1,1.5)>520;
 }
-const heroManifestUrl=hdPreview&&needsHDPoses()?'assets/hero-hd/manifest.json?v=hd-1':'assets/hero-hd-sd/manifest.json?v=hd-1';
+const heroManifestUrl=hdPreview&&needsHDPoses()?'assets/hero-hd/manifest.json?v=sharp-16':'assets/hero-hd-sd/manifest.json?v=sharp-16';
 const reader=query.get('lecteur');
 const videoManifestUrl=compact&&hdPreview&&reader!=='images'&&reader!=='hd'
   ? `assets/hero-hd-video/manifest${reader==='video'?'':'-fluide'}.json?v=p1-1`
@@ -44,15 +44,17 @@ const pixels=Math.max(1,(stage?.clientWidth||innerWidth)*(stage?.clientHeight||w
 const density=compact&&hdPreview
   ? Math.min(modest?2:3, Math.sqrt((modest?1150000:2600000)/pixels))
   : 1.5;
+// The player inherits the original HD images. Only a data-saving request
+// uses the smaller source. The sheet fills gaps during fast swipes.
 const imageProfile=compact&&!forceHD&&reader!=='hd'&&reader!=='images'
-  ? {manifestUrl:'assets/hero-hd-sd/manifest.json?v=intro-16',pixelDensityLimit:Math.min(density,2),swipe:true}
+  ? {swipe:true}
   : undefined;
 const trace=window.TiratitiTrace?.record;
 const detailImage=document.querySelector('#hero-detail');
-const heroDetail=videoManifestUrl&&detailImage&&createHeroDetail({
+const heroDetail=compact&&hdPreview&&detailImage?createHeroDetail({
   stage,image:detailImage,manifestUrl:heroManifestUrl,trace,
-  compact,firstIndex:heroTurnFrames,
-});
+  compact,firstIndex:1,
+}):null;
 const seekDetail=progress=>heroDetail?.seek(Math.round(progress*(heroFrameCount-1)),progress);
 if(heroDetail||trace){
   const trackTouch=event=>{
@@ -155,12 +157,12 @@ function startHero(){
       if(!keptFrame){showGestureTitle();stage.classList.remove('loaded');stage.classList.remove('is-moving');}
       stage.setAttribute('aria-busy','true');
     },
-    onPresent(index){
+    onPresent(index,source){
       if(token!==attempt)return;
       trace?.('pose:drawn',index);
       showGestureTitle(index);
       stage.classList.toggle('is-moving',index>0);
-      if(canvas.dataset.renderBackend==='video'&&canAnimate())heroDetail?.present(index);
+      if(canAnimate())heroDetail?.present(index,source);
     },
     onReady({backend,preloading}={}){
       if(token!==attempt)return;

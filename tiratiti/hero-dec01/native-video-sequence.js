@@ -26,7 +26,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
   const partJobs=new Map();
   // F1 (30/11) : flux leger (toutes les poses, petites) charge en premier, HD a l'arret et en mouvement lent. proxy = manifeste
   // du flux (octets ranges a la suite de la HD dans le meme tampon), liteLayer = son decodeur, liteOff = abandonne sans casser la video.
-  let proxy=null,liteLayer=null,liteOff=false,hdPreferred=true,liteStart=0,liteMbps=0;
+  let proxy=null,liteLayer=null,liteOff=false,hdPreferred=true,liteStart,liteMbps=0;
   let preloadRatio=-1;
   function reportPreload(ratio){
     if(!onPreload||disposed||failed||ratio<=preloadRatio)return;
@@ -34,15 +34,17 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     onPreload(ratio);
   }
   const liteJobs=new Map();const LITE_KEY=10000,LITE_JOBS=2,HD_FAST=90;
-  const FRAME_MS=1000/60,SWIPE_POSES_PER_SECOND=240,STILL_MS=120;
-  let lastSwipeTime=-Infinity,hdDecodeLate=false;
+  const FRAME_MS=1000/60,STILL_MS=120;
+  let hdDecodeLate=false;
   // Apres un mouvement, plus rien ne reveille pump() : il faut pourtant, doigt arrete, demander la HD et remplacer l'image legere.
   let settleTimer=null;
   function armSettle(){
     if(!setTimer||!proxy||liteOff)return;
     if(settleTimer!==null)clearTimer(settleTimer);
-    settleTimer=setTimer(()=>{settleTimer=null;if(canWork())pump();},140);
+    settleTimer=setTimer(()=>{settleTimer=null;if(canWork())pump();},STILL_MS);
   }
+  // The timer is authoritative even when the browser rounds fractional timestamps.
+  function moving(){return settleTimer!==null&&now()<lastMotionTime+STILL_MS;}
   // M2 (19/11) : un fragment perdu (reseau coupe, 5xx, corps tronque) est redemande deux fois avant d'abandonner la video.
   const partRetries=new Map();let retryTimer=null;
   const transientError=error=>error instanceof TypeError||error?.name==='NetworkError'||error?.transient===true;
@@ -180,7 +182,10 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
   function output(frame){
     const current=batch,index=current?.stamps.get(frame.timestamp);
     if(index!==undefined)trace?.('decode:output',index,frame.timestamp);
-    if(current?.started!==undefined&&index===current.index&&now()-current.started>FRAME_MS)hdDecodeLate=true;
+    // At a slower input cadence even a 25 ms decode can meet the finger's target.
+    // Yield to the light stream only if HD fell behind a newer pose.
+    if(current?.started!==undefined&&index===current.index&&index!==pose.index&&
+       lastMotionTime>current.started&&now()-current.started>FRAME_MS)hdDecodeLate=true;
     const tracked=(current?.lite?liteLayer.incremental:incrementalDecode)&&current&&index!==undefined;
     if(tracked)current.stamps.delete(frame.timestamp);
     try{
@@ -403,7 +408,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
       if((partRetries.get(key)?.until??0)>now())continue;
       const url=new URL(part.url,manifestURL);if(typeof proxy.revision==='string'&&proxy.revision)url.searchParams.set('v',proxy.revision);
       const job={part,controller:new AbortController(),cancelled:false,done:false,bytes:part.end-part.start,at:now()};
-      liteJobs.set(i,job);if(!liteStart)liteStart=job.at;
+      liteJobs.set(i,job);liteStart??=job.at;
       fetchFile(url.href,{signal:job.controller.signal,...(proxy.revision?{cache:'force-cache'}:{})})
         .then(response=>readResponse(response,job,part.start,part.end))
         .then(()=>{job.done=true;partRetries.delete(key);
@@ -424,13 +429,9 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
   // evitent d'alterner image nette et image douce a chaque groupe de poses.
   function updateHdPreference(index){
     if(!liteActive()){hdPreferred=true;return;}
-    const time=now();
-    if(time-lastMotionTime>=STILL_MS){hdDecodeLate=false;hdPreferred=true;return;}
+    if(!moving()){hdDecodeLate=false;hdPreferred=true;return;}
+    if(hdDecodeLate){hdPreferred=false;return;}
     const speed=Math.abs(velocity)*1000,need=Math.max(12,Math.min(60,Math.round(speed*.25)));
-    // At four poses per 60 Hz refresh, allow a brief reversal without switching quality.
-    // If HD missed a refresh, wait for a pause before trying it again, even on a warm cache.
-    if(compact&&directScroll&&speed>=SWIPE_POSES_PER_SECOND)lastSwipeTime=lastMotionTime;
-    if(hdDecodeLate||time-lastSwipeTime<STILL_MS){hdPreferred=false;return;}
     const ahead=hdCoverage(index,travelDirection(),60);
     if(ahead>=need)hdPreferred=true;else if(ahead<Math.max(3,need/3))hdPreferred=false;
   }
@@ -443,11 +444,14 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     const forecast=partsByFrame[Math.max(0,Math.min(video.packets.length-1,wanted.index+lead))];
     const next=current+step,previous=current-step;
     const candidates=lead?[forecast,current,next,previous]:[current,next,next+step,previous];
-    // F1 : tant que le flux leger arrive, la HD ne prend qu'un fragment (celui de la pose, ou celui deja parti), jamais en mouvement.
-    // Ensuite, au-dela de la vitesse que le lien peut suivre, elle ne demande rien de nouveau : le flux leger suffit a l'oeil.
+    // Both light requests can stall before their first byte while HD works. In that case
+    // keep one HD slot for the current pose, with no speculation or cancellation on a swipe.
+    // Light bytes live after the HD stream in the sorted, merged receive ranges.
     const liteLoading=lite&&!liteDone();
+    const stalled=liteLoading&&compact&&directScroll&&settled&&now()-liteStart>=2000&&received.at(-1)?.[1]<=video.bytes;
+    const waitForLite=lead&&settled&&!stalled;
     const fast=lite&&!liteLoading&&lead&&Math.abs(velocity)*1000>Math.max(HD_FAST,liteMbps*5.34*.7);
-    const desired=new Set(liteLoading?(lead&&settled||partJobs.size>=1?[...partJobs.keys()]:[current]):fast?[...partJobs.keys()]:settled||lead?candidates:[current]);
+    const desired=new Set(liteLoading?(waitForLite||partJobs.size?partJobs.keys():[current]):fast?partJobs.keys():settled||lead?candidates:[current]);
     for(const [index,job] of partJobs){
       if(desired.has(index))continue;
       const cursor=job.cursor??job.part.start;
@@ -659,7 +663,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     if(layer==='lite'){submitLite(candidate);return;}
     const section=sections[candidate.index];
     const current=batch={epoch,index:candidate.index,gop:candidate.first,stamps:new Map()};
-    if(compact&&directScroll&&settled&&lite&&now()-lastMotionTime<STILL_MS)current.started=now();
+    if(compact&&directScroll&&settled&&lite&&moving())current.started=now();
     const first=incrementalDecode&&configuredSection===section&&decoderGop===candidate.first&&decoderCursor<candidate.index?decoderCursor+1:candidate.first;
     const finish=()=>{if(batch===current)batch=null;if(canWork())pump();};
     const flush=()=>Promise.resolve(decoder.flush()).then(finish).catch(error=>{if(!disposed&&!failed)fail(error);});

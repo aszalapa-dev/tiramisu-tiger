@@ -5,7 +5,7 @@ const path=require('node:path');
 const {heroFrameProgress,heroFrameCount,heroTurnFrames,heroTurnAngles,heroGestureAtFrame,heroGestureReveal}=require('../hero-dec01/hero-motion.js');
 const {placeProductFrame}=require('../hero-dec01/sequence-framing.js');
 const source=fs.readFileSync(require('node:path').resolve(__dirname,'../loading.js'),'utf8').replace(/^import .*?;\r?\n/gm,'');
-function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{stageSize=[width*.68,700],dpr=2,profile={},intro}={}){
+function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{stageSize=[width*.68,700],dpr=2,profile={},intro,detail}={}){
   const calls=[],events={};
   const classes=new Set(),stage={clientWidth:stageSize[0],clientHeight:stageSize[1],dataset:{progress:'.3'},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),toggle(v,on){if(on)classes.add(v);else classes.delete(v);}},setAttribute(){}};
   const button={hidden:true,addEventListener(name,fn){events.retry=fn;}};
@@ -17,12 +17,12 @@ function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{s
   const status={textContent:''},scene={dataset:{},style:{setProperty(){}},querySelectorAll:()=>headings};
   const host={children:[],classList:{toggle(){}},replaceChildren(){this.children=[];},append(node){this.children.push(node);}};
   const hint={};
-  const document={body:intro?.body??{dataset:{}},createElement:tag=>({tag,style:{},listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},setPointerCapture(){}}),querySelector:selector=>({'#scene':scene,'#product-stage':stage,'#poster':{src:'poster.webp'},'#pot':canvas,'#retry-3d':button,'#scene-status':status,'#dialog-visual':host,'.drag-hint':hint})[selector]};
+  const document={body:intro?.body??{dataset:{}},createElement:tag=>({tag,style:{},listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},setPointerCapture(){}}),querySelector:selector=>({'#scene':scene,'#hero-detail':detail?.image,'#product-stage':stage,'#poster':{src:'poster.webp'},'#pot':canvas,'#retry-3d':button,'#scene-status':status,'#dialog-visual':host,'.drag-hint':hint})[selector]};
   const createRenderedSequence=options=>{const record={...options,poses:[]};calls.push(record);return {ready:Promise.resolve(),render:p=>record.poses.push(p),dispose(){record.disposed=true;}};};
   const createScrollPlayhead=({onProgress})=>({set:onProgress,suspend(){},resume(){}});
   const media={matches:reduce,addEventListener(n,f){events['reduce:'+n]=f;}};
-  new Function('document','window','addEventListener','matchMedia','innerWidth','createRenderedSequence','createDetailSequence','createScrollPlayhead','heroFrameProgress','heroFrameCount','heroGestureAtFrame','heroGestureReveal','placeProductFrame',source)(document,{location:{search},navigator:{connection:{saveData:dataSaver},...profile},devicePixelRatio:dpr,TiratitiLoading:intro?.controller},(n,f)=>events[n]=f,
-    q=>q.includes('reduce')?media:{matches:coarse},width,createRenderedSequence,createRenderedSequence,createScrollPlayhead,heroFrameProgress,heroFrameCount,heroGestureAtFrame,heroGestureReveal,placeProductFrame);
+  new Function('document','window','addEventListener','matchMedia','innerWidth','createRenderedSequence','createDetailSequence','createScrollPlayhead','heroFrameProgress','heroFrameCount','heroGestureAtFrame','heroGestureReveal','placeProductFrame','createHeroDetail',source)(document,{location:{search},navigator:{connection:{saveData:dataSaver},...profile},devicePixelRatio:dpr,TiratitiLoading:intro?.controller},(n,f)=>events[n]=f,
+    q=>q.includes('reduce')?media:{matches:coarse},width,createRenderedSequence,createRenderedSequence,createScrollPlayhead,heroFrameProgress,heroFrameCount,heroGestureAtFrame,heroGestureReveal,placeProductFrame,detail?.create);
   return {calls,events,canvas,stage,scene,headings,classes,button,status,host,hint,media};
 }
 
@@ -132,7 +132,7 @@ test('the animation keeps its initial canvas visible while the poster image is m
   assert.ok(classes.has('poster-pending'));
 });
 test('phone arrival automatically uses the sharp rendered animation, without importing real-time 3D',()=>{
-  const f=arrive();assert.equal(f.calls.length,1);assert.equal(f.calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=hd-1');
+  const f=arrive();assert.equal(f.calls.length,1);assert.equal(f.calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=sharp-16');
   assert.equal(f.calls[0].pixelDensityLimit,3);
   assert.deepEqual(f.calls[0].poses,[heroFrameProgress(.3,true)]);assert.doesNotMatch(source,/import\(.*scene\.js/);
   f.calls[0].onReady();assert.ok(f.classes.has('loaded'));assert.equal(f.button.hidden,true);
@@ -148,12 +148,12 @@ test('the canvas is fixed to the poster and uses a bounded mobile decode cache',
   assert.equal(phone.calls[0].cacheLimit,10);assert.equal(desktop.calls[0].cacheLimit,9);
   // M5 : the desktop image player shows at most 1.5 physical pixels per CSS pixel ; 500 px poses are enough up to
   // 520 physical pixels across the can, 650 px poses beyond (and always on phones).
-  assert.equal(phone.calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=hd-1');
-  assert.equal(desktop.calls[0].manifestUrl,'assets/hero-hd-sd/manifest.json?v=hd-1');
-  assert.equal(arrive(1440,false,'',false,false,{stageSize:[979,684],dpr:2}).calls[0].manifestUrl,'assets/hero-hd-sd/manifest.json?v=hd-1');
-  assert.equal(arrive(2560,false,'',false,false,{stageSize:[1741,1094],dpr:2}).calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=hd-1');
-  assert.equal(arrive(844,false,'?motion=hd').calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=hd-1');
-  assert.equal(arrive(2560,false,'?motion=sd',false,false,{stageSize:[1741,1094],dpr:2}).calls[0].manifestUrl,'assets/hero-hd-sd/manifest.json?v=hd-1');
+  assert.equal(phone.calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=sharp-16');
+  assert.equal(desktop.calls[0].manifestUrl,'assets/hero-hd-sd/manifest.json?v=sharp-16');
+  assert.equal(arrive(1440,false,'',false,false,{stageSize:[979,684],dpr:2}).calls[0].manifestUrl,'assets/hero-hd-sd/manifest.json?v=sharp-16');
+  assert.equal(arrive(2560,false,'',false,false,{stageSize:[1741,1094],dpr:2}).calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=sharp-16');
+  assert.equal(arrive(844,false,'?motion=hd').calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=sharp-16');
+  assert.equal(arrive(2560,false,'?motion=sd',false,false,{stageSize:[1741,1094],dpr:2}).calls[0].manifestUrl,'assets/hero-hd-sd/manifest.json?v=sharp-16');
   assert.equal(arrive(390,true,'?motion=sd').calls[0].pixelDensityLimit,1.5);
   assert.equal(arrive(390,true,'',true).calls[0].pixelDensityLimit,1.5);
   phone.events['tiratiti-flavor']({detail:{flavor:'classique'}});
@@ -172,7 +172,7 @@ test('the shared detail sequence ships every reachable angle with its alpha chan
   }
 });
 test('scroll seeks both ways and reduced motion holds the closed pose',()=>{
-  const f=arrive(1500);assert.equal(f.calls[0].manifestUrl,'assets/hero-hd-sd/manifest.json?v=hd-1');
+  const f=arrive(1500);assert.equal(f.calls[0].manifestUrl,'assets/hero-hd-sd/manifest.json?v=sharp-16');
   f.events['tiratiti-scroll']({detail:{progress:.95,reduced:false}});
   f.events['tiratiti-scroll']({detail:{progress:.1,reduced:false}});
   f.events['tiratiti-scroll']({detail:{progress:.7,reduced:true}});
@@ -266,7 +266,7 @@ test('gesture visibility and Décapsule follow the presented frames without over
 test('iPhone prefers the indexed AVC with the exact rendered images as a fallback',()=>{
   const trial=arrive(),player=trial.calls[0];
   assert.equal(player.videoManifestUrl,'assets/hero-hd-video/manifest-fluide.json?v=p1-1');
-  assert.equal(player.manifestUrl,'assets/hero-hd/manifest.json?v=hd-1');
+  assert.equal(player.manifestUrl,'assets/hero-hd/manifest.json?v=sharp-16');
   assert.equal(arrive(393,true,'?lecteur=video').calls[0].videoManifestUrl,'assets/hero-hd-video/manifest.json?v=p1-1');
   assert.equal(arrive(393,true,'?lecteur=images').calls[0].videoManifestUrl,undefined);
   assert.equal(arrive(393,true,'?lecteur=hd').calls[0].videoManifestUrl,undefined);
@@ -346,4 +346,54 @@ test('the compact published sequence preserves every authored pose and transpare
     assert.equal(bytes.readUIntLE(24,3)+1,640);assert.equal(bytes.readUIntLE(27,3)+1,760);
   }
   assert.ok(mobileBytes<hdBytes*.8,'The mobile profile must reduce actual transfer bytes by at least 20%');
+});
+
+test('the full-screen intro uses the same opaque chocolate as the scene and Safari theme',()=>{
+  const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
+  assert.match(read('index.html'),/name="theme-color" content="#2b1611"/);
+  assert.match(read('redesign.css'),/--chocolate:\s*#2b1611/);
+  const css=read('loading.css').match(/#brand-intro:not\(\[hidden\]\)\s*\{([^}]+)\}/)[1];
+  assert.match(css,/background:\s*var\(--chocolate\)\s*;/);
+  assert.doesNotMatch(css,/gradient|#741820|#922a24/);
+});
+
+test('both mobile players can display an original HD still during the turn, including on modest phones',()=>{
+  const presentations=[];
+  const detail={image:{},create(config){
+    detail.options=config;
+    return {reset(){},seek(){},present(...args){presentations.push(args);}};
+  }};
+  const f=arrive(402,true,'',false,false,{dpr:3,stageSize:[402,714],profile:{hardwareConcurrency:4},detail});
+  const player=f.calls[0];
+  assert.equal(detail.options.firstIndex,1,'pose 0 already uses the original poster');
+  assert.match(detail.options.manifestUrl,/assets\/hero-hd\//);
+  assert.match(player.imageProfile.manifestUrl??player.manifestUrl,/assets\/hero-hd\//);
+  assert.equal(player.imageProfile.swipe,true);
+  f.canvas.dataset.renderBackend='video';
+  player.onPresent(30);
+  player.onFallback();
+  player.onCanvas({dataset:{renderBackend:'images'}});
+  const source={blob:{},dimensions:{}};
+  player.onPresent(42,source);
+  assert.deepEqual(presentations.map(row=>row[0]),[30,42]);
+  assert.equal(presentations[1][1],source);
+});
+
+test('a request to save data does not silently download HD images',()=>{
+  const detail={image:{},create(){assert.fail('HD requested in data saver mode')}};
+  for(const [search,save] of [['',true],['?motion=sd',false]]){
+    const player=arrive(390,true,search,save,false,{detail}).calls[0];
+    assert.match(player.imageProfile.manifestUrl??player.manifestUrl,/assets\/hero-hd-sd\//);
+  }
+});
+
+test('the HD fallback reuses the compact sheet at its own physical crop, with no change in diameter',()=>{
+  const hd=require('../assets/hero-hd/manifest.json'),sd=require('../assets/hero-hd-sd/manifest.json');
+  assert.equal(hd.swipe?.file,'../hero-hd-sd/swipe.webp');
+  assert.deepEqual(hd.swipe.tiles,sd.swipe.tiles);
+  assert.equal(hd.swipe.revision,sd.swipe.revision);
+  for(const [index] of hd.swipe.tiles){
+    const scale=hd.framing.productLock.frames[index][2]/sd.framing.productLock.frames[index][2];
+    assert.deepEqual(hd.swipe.crops[index],sd.crops[index].map(value=>Number((value*scale).toFixed(4))));
+  }
 });
