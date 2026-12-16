@@ -60,8 +60,8 @@
 }
 #hero-detail[hidden] { display: none; }
 .product-stage.stable-can.is-detail canvas { opacity: 0; }
-.product-stage.stable-can.loaded:not(.is-moving) canvas { opacity: 0; }
-.product-stage.stable-can.loaded:not(.is-moving) .poster { opacity: 1; }
+.product-stage.stable-can.loaded:not(.is-moving):not(.poster-pending) canvas { opacity: 0; }
+.product-stage.stable-can.loaded:not(.is-moving):not(.poster-pending) .poster { opacity: 1; }
 @media (prefers-reduced-motion: no-preference) {
   /* The active span excludes the sticky scene and the overlap with the story.
      The pose mapping sets the relative length of the turn and each gesture. */
@@ -151,4 +151,68 @@
 @media (orientation:landscape) and (max-height:500px) and (max-width:1024px) {
   .gesture-titles { inset-inline: 5% 48%; }
   .gesture-title { font-size: min(7vw, 14svh); }
+}
+
+/* Intro TIRATITI. The page underneath keeps its natural size and scroll position. */
+#brand-intro:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 45%, #922a24, #741820 78%);
+  color: #fffaf0;
+  touch-action: pan-y pinch-zoom;
+  transition: opacity 230ms ease;
+}
+#brand-intro .intro-signature {
+  width: min(57vw, 290px, 56vh);
+  transform: translateY(-4%);
+  animation: intro-arrive 440ms cubic-bezier(.15,.83,.3,1) both;
+}
+#brand-intro img { width: 100%; height: auto; }
+#brand-intro .intro-track {
+  position: relative;
+  height: 3px;
+  margin: clamp(24px, 5vh, 42px) auto 0;
+  width: 80%;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgb(255 250 240 / 24%);
+}
+#brand-intro .intro-track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  transform-origin: left;
+  transform: scaleX(var(--progress,0));
+  transition: transform 110ms linear;
+}
+#brand-intro .intro-track:not([aria-valuenow])::after {
+  animation: intro-wait 1.15s ease-in-out infinite;
+}
+#brand-intro button {
+  position: absolute;
+  inset: auto max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px;
+  color: inherit;
+  background: transparent;
+  font: 600 14px/1.2 var(--body);
+}
+#brand-intro button:focus-visible { outline-color: currentColor; }
+body[data-loading-state="ready"] #brand-intro { opacity: 0; pointer-events: none; }
+@keyframes intro-arrive {
+  from { opacity: 0; transform: translateY(3%) scale(.96); }
+  to { opacity: 1; transform: translateY(-4%) scale(1); }
+}
+@keyframes intro-wait {
+  from { transform: translateX(-35%) scaleX(.32); }
+  to { transform: translateX(100%) scaleX(.32); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #brand-intro:not([hidden]) { display: none; }
 }

@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const source=fs.readFileSync(path.resolve(__dirname,'../privacy.js'),'utf8');
 const KEY='tiratiti.privacy.v1', VERSION='2026-11-14.1', AGE=180*86400000;
-function page({record,blocked=false,other={},legal=false}={}){
+function page({record,blocked=false,other={},legal=false,intro=false}={}){
   let now=1800000000000,reloads=0;
   const storage=new Map(Object.entries(other));if(record!==undefined)storage.set(KEY,record);
   const windowEvents=new Map(),events=new Map(),nodes=[];
@@ -13,6 +13,7 @@ function page({record,blocked=false,other={},legal=false}={}){
   const emit=(list,event)=>{for(const fn of list.get(event.type)||[])fn(event);};
   function element(tag){const local=new Map(),checkbox={checked:false};return {tag,open:false,hidden:false,attributes:{},setAttribute(k,v){this.attributes[k]=v;},querySelector(){return checkbox;},addEventListener(t,fn){listen(local,t,fn);},close(){this.open=false;emit(local,{type:'close'});},showModal(){this.open=true;}};}
   const document={readyState:'complete',hidden:false,body:{classList:{contains:name=>legal&&name==='legal-page'},append(...items){nodes.push(...items);}},createElement:element,addEventListener(t,fn){listen(events,t,fn);},dispatchEvent(event){emit(events,event);}};
+  document.getElementById=id=>id==='brand-intro'&&intro?{hidden:false}:null;
   const window={location:{reload(){reloads++;}}};
   const localStorage={get length(){return storage.size;},key(i){return [...storage.keys()][i];},getItem(k){if(blocked)throw new Error('blocked');return storage.get(k)||null;},setItem(k,v){if(blocked)throw new Error('blocked');storage.set(k,v);},removeItem(k){if(blocked)throw new Error('blocked');storage.delete(k);}};
   vm.runInNewContext(source,{window,document,localStorage,Date:{now:()=>now},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options.detail;}},addEventListener(t,fn){listen(windowEvents,t,fn);}},{filename:'privacy.js'});
@@ -22,6 +23,20 @@ const record=(mapbox,extra={})=>JSON.stringify({version:VERSION,mapbox,savedAt:1
 test('first visit immediately offers a choice without enabling Mapbox',()=>{
   const p=page();assert.equal(p.api.has('mapbox'),false);assert.equal(p.storage.has(KEY),false);assert.equal(p.nodes[0].hidden,true);
   assert.equal(p.nodes[1].open,true);assert.doesNotMatch(p.nodes[1].innerHTML,/type="checkbox"/);
+});
+test('the first-visit map choice follows a visible intro and never enables the map by itself',()=>{
+  const p=page({intro:true});
+  assert.equal(p.nodes[0].hidden,true);
+  assert.equal(p.nodes[1].open,false);
+  assert.equal(p.api.has('mapbox'),false);
+  p.document.dispatchEvent({type:'tiratiti-intro-end'});
+  assert.equal(p.nodes[1].open,true);
+  assert.equal(p.api.has('mapbox'),false);
+  assert.equal(p.storage.has(KEY),false);
+  const other=page({intro:true});
+  other.storageEvent(record(false));
+  other.document.dispatchEvent({type:'tiratiti-intro-end'});
+  assert.equal(other.nodes[1].open,false,'A decision taken in another tab is respected');
 });
 test('refuse and accept both save an explicit choice for no more than 180 days',()=>{
   for(const allowed of [false,true]){const p=page();p.click(allowed?'data-privacy-accept':'data-privacy-refuse');const saved=JSON.parse(p.storage.get(KEY));assert.equal(saved.mapbox,allowed);assert.equal(saved.expiresAt-saved.savedAt,AGE);assert.equal(p.api.has('mapbox'),allowed);assert.equal(p.nodes[0].hidden,true);}

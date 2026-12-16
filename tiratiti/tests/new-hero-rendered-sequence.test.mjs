@@ -1,4 +1,6 @@
 import {test} from 'node:test';
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {createRenderedSequence} from '../hero-dec01/rendered-sequence.js';
 import {heroTurnFrames} from '../hero-dec01/hero-motion.js';
@@ -6,20 +8,20 @@ const flush=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setImmediat
 const timeline={rotationFrames:180,turns:2,rotationEnd:.68,openingStart:.70,openingEnd:.96,openingFrameStep:1/360,openingScale:.86,shrinkStart:.62,shrinkEnd:.70};
 const manifestFor=(count=100,extra={})=>({width:800,height:950,frames:Array.from({length:count},(_,i)=>`frame-${i}.webp`),...extra});
 
-function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs=0,fixedScale=false,lockProductSize=false,directScroll=false,pixelDensityLimit,nativeDecoder,bandwidthMbps=0,transferBytes=42000,cacheResponses=false}={}){
+function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs=0,fixedScale=false,lockProductSize=false,directScroll=false,pixelDensityLimit,cacheLimit,nativeDecoder,bandwidthMbps=0,transferBytes=42000,cacheResponses=false,swipe=false,onPreload}={}){
   const records=[],pending=new Map(),draws=[],images=[],errors=[],rafs=new Map(),decodes=new Map();
   const compressedCache=new Set();let cacheReads=0;
   let nextRAF=0,maxRAF=0,hidden=false,visibleChanged,documentChanged,resizeChanged,size={width:400,height:500},readyCalls=0,clock=0;
   const canvas={width:0,height:0,getContext:()=>({clearRect(){},drawImage:(image,...args)=>draws.push({index:image.index,args,time:clock})})};
   if(nativeDecoder)canvas.ownerDocument={defaultView:{createImageBitmap:nativeDecoder}};
-  const env={baseURL:'https://site.test/',compact,pixelRatio:3,measure:()=>size,isHidden:()=>hidden,
+  const env={baseURL:'https://site.test/',compact,pixelRatio:3,now:()=>clock,measure:()=>size,isHidden:()=>hidden,
     observeResize:callback=>{resizeChanged=callback;return()=>resizeChanged=null;},
     observeVisibility:callback=>{visibleChanged=callback;return()=>visibleChanged=null;},
     onDocumentVisibility:callback=>{documentChanged=callback;return()=>documentChanged=null;},
     schedule:callback=>{rafs.set(++nextRAF,callback);maxRAF=Math.max(maxRAF,rafs.size);return nextRAF;},cancel:id=>rafs.delete(id),
     fetch:async(url,options={})=>{
       if(url.endsWith('manifest.json'))return {ok:true,json:async()=>manifest};
-      const index=Number(/frame-(\d+)\.webp/.exec(url)[1]);
+      const index=url.includes('swipe.webp')?-1:Number(/frame-(\d+)\.webp/.exec(url)[1]);
       if(cacheResponses&&compressedCache.has(index)){
         if(++cacheReads>256)throw new Error('Compressed cache is being refetched without settling');
         return {ok:true,index,blob:async()=>({index,size:transferBytes})};
@@ -40,7 +42,7 @@ function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs
       return image;
     }
   };
-  const player=createRenderedSequence({canvas,manifestUrl:'/manifest.json',fixedScale,lockProductSize,directScroll,pixelDensityLimit,onReady(){readyCalls++;},onError:error=>errors.push(error)},env);
+  const player=createRenderedSequence({canvas,manifestUrl:'/manifest.json',fixedScale,lockProductSize,directScroll,pixelDensityLimit,cacheLimit,swipe,onPreload,onReady(){readyCalls++;},onError:error=>errors.push(error)},env);
   player.ready.catch(()=>{});
   const result={player,canvas,records,pending,draws,images,errors,rafs,decodes,
     get maxRAF(){return maxRAF;},get readyCalls(){return readyCalls;},
@@ -70,6 +72,72 @@ function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs
   };
   return result;
 }
+
+test('the mobile preview covers the complete SD journey in a single bounded transparent WebP',()=>{
+  const folder=new URL('../assets/hero-hd-sd/',import.meta.url);
+  const data=JSON.parse(readFileSync(new URL('manifest.json',folder)));
+  const publicFiles=JSON.parse(readFileSync(new URL('../public-files.json',import.meta.url)));
+  assert.ok(data.swipe,'Fast swipes need a local preview even when video decoding is unavailable');
+  const {file,revision,width,height,tiles}=data.swipe;
+  assert.ok(publicFiles.includes('assets/hero-hd-sd/'+file));
+  const bytes=readFileSync(new URL(file,folder));
+  assert.equal(createHash('sha256').update(bytes).digest('hex').slice(0,16),revision);
+  assert.ok(bytes.length<800000&&width*height<6000000);
+  assert.equal(bytes.toString('ascii',12,16),'VP8X');assert.ok(bytes[20]&16);
+  assert.deepEqual([bytes.readUIntLE(24,3)+1,bytes.readUIntLE(27,3)+1],[width,height]);
+  assert.equal(tiles[0][0],0);assert.equal(tiles.at(-1)[0],336);
+  let prev=-1;
+  for(const [index,x,y,w,h] of tiles){
+    assert.ok(index>prev&&index-prev<=4);
+    assert.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=width&&y+h<=height);
+    prev=index;
+  }
+});
+
+function swipeFixture(progress){
+  const manifest=manifestFor(9,{
+    crops:Array.from({length:9},()=>[0,0,800,950]),
+    swipe:{file:'swipe.webp',revision:'abc',width:600,height:238,
+      tiles:[[0,0,0,200,238],[4,200,0,200,238],[8,400,0,200,238]]}
+  });
+  return fixture({manifest,directScroll:true,swipe:true,onPreload:v=>progress.push(v)});
+}
+
+test('a fast swipe draws already available poses in both directions while exact frames are offline',async()=>{
+  const progress=[],f=swipeFixture(progress);await flush();
+  assert.ok(f.pending.has(-1));
+  await f.resolve(0);await f.resolve(-1);
+  assert.equal(progress.at(-1),1);
+  assert.equal(f.records.length,2,'No speculative SD frames compete with the preview');
+  f.player.render(5/8);await f.settle();
+  assert.equal(f.draws.at(-1).index,-1);
+  assert.deepEqual(f.draws.at(-1).args.slice(0,4),[200,0,200,238]);
+  f.player.render(1);await f.settle();
+  assert.deepEqual(f.draws.at(-1).args.slice(0,4),[400,0,200,238]);
+  f.player.render(3/8);await f.settle();
+  assert.deepEqual(f.draws.at(-1).args.slice(0,4),[200,0,200,238]);
+  await new Promise(resolve=>setTimeout(resolve,200));
+  await f.resolve(3);
+  assert.equal(f.draws.at(-1).index,3,'On pause the precise image replaces the preview');
+  f.player.dispose();assert.ok(f.images.every(i=>i.closed));
+});
+
+test('a broken preview releases the intro and falls back to individual frames',async()=>{
+  const progress=[],f=swipeFixture(progress);await flush();
+  assert.ok(f.pending.has(-1));await f.fail(-1);await f.resolve(0);
+  assert.equal(progress.at(-1),1);
+  await f.drain();f.player.render(1);await f.settle();
+  assert.equal(f.draws.at(-1).index,8);assert.equal(f.errors.length,0);
+  f.player.dispose();
+});
+
+test('a stuck preview cannot freeze a swipe after the visitor skips the intro',async()=>{
+  const f=swipeFixture([]);await flush();
+  await f.resolve(0);assert.ok(f.pending.has(-1));
+  f.player.render(5/8);await f.settle();
+  assert.ok(f.pending.has(5),'An exact frame can load while the preview is stalled');
+  f.player.dispose();
+});
 
 test('the first pose becomes ready before compressed preloading completes',async()=>{
   const f=fixture();await flush();assert.deepEqual(f.records.map(r=>r.index),[0,1]);
@@ -314,6 +382,81 @@ test('shared 5 Mbps transfers cannot starve cold, forward or reverse mobile gest
     assert.ok(f.cacheReads-beforeSettleReads<=64,'A full warm compressed cache must settle with finite speculative work');
     assert.equal(f.errors.length,0);context.diagnostic(mode+': '+gesture.length+' visible changes over shared5Mbps');f.player.dispose();
   }
+});
+
+test('a fast swipe draws the closest compressed WebP on the way to an uncached target',async()=>{
+  const f=fixture({directScroll:true,lockProductSize:true});
+  await flush();await f.drain();
+  // The target is beyond both the six decoded poses and the 17 compressed neighbours.
+  f.player.render(70/99);await f.settle();
+  assert.ok(f.pending.has(70));
+  assert.equal(f.draws.at(-1).index,17,'Move immediately while the requested image downloads');
+  await f.resolve(70);await f.drain();
+  f.player.render(26/99);await f.settle();
+  assert.equal(f.draws.at(-1).index,56,'Use the nearest cached pose on the return path without overshooting');
+  await f.resolve(26);
+  assert.equal(f.draws.at(-1).index,26);
+  f.player.dispose();
+});
+
+test('a phone keeps only the displayed WebP offscreen, even when a pending decode finishes late',async()=>{
+  const f=fixture({directScroll:true,lockProductSize:true,deferDecode:true});
+  await flush();
+  for(const index of [0,1,2]){
+    await f.resolve(index);
+    if(index!==2){f.decodes.get(index)();await f.settle();}
+  }
+  f.setVisible(false);
+  f.decodes.get(2)();await f.settle();
+  assert.deepEqual(f.images.filter(image=>!image.closed).map(image=>image.index),[0]);
+  f.resize({width:370,height:600});
+  f.player.render(2/99);f.setVisible(true);await f.settle();
+  assert.equal(f.draws.at(-1).index,0,'The last frame still covers the resized canvas');
+  f.decodes.get(2)();await f.settle();
+  assert.equal(f.draws.at(-1).index,2);
+  assert.equal(f.records.filter(record=>record.index===2).length,1,'Resume from the compressed cache');
+  f.player.dispose();
+});
+
+test('the mobile WebP cache shrinks for the tall spoon poses when resize options are ignored',async()=>{
+  const crops=Array.from({length:50},(_,i)=>i<20?[0,0,700,894]:[0,0,1400,2130]);
+  const images=[];
+  const f=fixture({manifest:manifestFor(50,{width:1560,height:2470,crops}),
+    directScroll:true,cacheLimit:10,lockProductSize:true,nativeDecoder:async blob=>{
+      const [,,width,height]=crops[blob.index];
+      const image={index:blob.index,width,height,close(){this.closed=true;}};
+      images.push(image);return image;
+    }});
+  await flush();await f.drain();
+  assert.equal(images.filter(image=>!image.closed).length,10,'Compact rotations keep the configured window');
+  f.player.render(30/49);await f.drain();
+  assert.equal(f.draws.at(-1).index,30);
+  const retained=images.filter(image=>!image.closed).reduce((sum,image)=>sum+image.width*image.height*4,0);
+  assert.ok(retained<=36*1024*1024,'Tall WEBP frames retained '+Math.round(retained/1024/1024)+' MiB');
+  f.player.render(29/49);await f.settle();
+  assert.equal(f.draws.at(-1).index,29,'The previous pose is available for a small reversal');
+  f.player.dispose();
+});
+
+test('a slow mobile link keeps showing new WebP poses on a fast swipe and reversal',async context=>{
+  const framing={productLock:{uprightTurn:true,left:.5,right:.5,top:.8,bottom:.8,
+    frames:Array.from({length:heroTurnFrames},()=>[400,476.5,500])}};
+  const f=fixture({manifest:manifestFor(heroTurnFrames,{framing}),cacheLimit:10,
+    lockProductSize:true,directScroll:true,bandwidthMbps:5,transferBytes:107000,decodeMs:24,cacheResponses:true});
+  await flush();
+  for(let tick=0;tick<=40;tick++)await f.time(tick*1000/60,50);
+  const start=f.draws.length;
+  for(let tick=1;tick<=120;tick++){
+    f.player.render(3*Math.min(tick,120-tick)/(heroTurnFrames-1));
+    await f.time((40+tick)*1000/60,50);
+  }
+  const draws=f.draws.slice(start);
+  const times=[40*1000/60,...draws.map(draw=>draw.time),160*1000/60];
+  const gap=Math.max(...times.slice(1).map((time,index)=>time-times[index]));
+  context.diagnostic(draws.length+' visible poses on 5 Mbps, largest gap '+Math.round(gap)+' ms');
+  assert.ok(gap<650,'A swipe must not stall while downloads share a limited connection');
+  assert.equal(draws.at(-1).index,0);
+  f.player.dispose();
 });
 
 test('phone hero keeps the upright WebP sequence moving during a cold gesture',async context=>{

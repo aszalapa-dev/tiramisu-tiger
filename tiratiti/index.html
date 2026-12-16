@@ -6,32 +6,117 @@
 <meta name="description" content="Tiramisu artisanal préparé à la main en province de Liège, servi en canette. Découvrez l'histoire de Timoty et les trois goûts Tiratiti : Classique, Spéculos et Spécial.">
 <meta name="theme-color" content="#2b1611">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-tiratiti14.png?v=mascotte-25">
+<link rel="preload" as="image" href="assets/logo-tiratiti-r.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/hero-hd/poster.webp?v=5d486ba3adc719fc" fetchpriority="high">
-<link rel="modulepreload" href="loading.js?v=photos-histoire">
+<link rel="modulepreload" href="loading.js?v=intro-16">
 <link rel="modulepreload" href="interface.js?v=photos-histoire">
 <link rel="modulepreload" href="hero-dec01/hero-motion.js?v=gesture-rim">
 <link rel="modulepreload" href="hero-dec01/hero-detail.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/sequence-assets.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/sequence-framing.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/sequence-timeline.js?v=delivery-dec03">
-<link rel="modulepreload" href="hero-dec01/sequence-playback.js?v=delivery-dec03">
+<link rel="modulepreload" href="hero-dec01/sequence-playback.js?v=intro-16">
 <link rel="modulepreload" href="hero-dec01/scroll-playhead.js?v=delivery-dec03">
-<link rel="modulepreload" href="hero-dec01/rendered-sequence.js?v=delivery-dec03">
-<link rel="modulepreload" href="hero-dec01/native-video-sequence.js?v=delivery-dec03">
-<script type="application/json" data-native-video-manifest="assets/hero-hd-video/manifest-fluide.json?v=p1-1"></script>
+<link rel="modulepreload" href="hero-dec01/rendered-sequence.js?v=intro-16">
+<link rel="modulepreload" href="hero-dec01/native-video-sequence.js?v=intro-16">
 <link rel="preload" as="font" href="assets/fonts/InterTight-Black.woff2" type="font/woff2" crossorigin>
 
 
 <link rel="stylesheet" href="redesign.css?v=trio-aligne"><link rel="stylesheet" href="site-interactions.css?v=full-mobile-logo">
-<link rel="stylesheet" href="loading.css?v=lower-spoon-titles">
+<link rel="stylesheet" href="loading.css?v=intro-16">
 <link rel="stylesheet" href="home-map.css?v=compact-stores">
-<script defer src="privacy.js?v=map-choice-29"></script>
+<script defer src="privacy.js?v=intro-16"></script>
 <script defer src="mapbox-config.js?v=mapbox-08"></script>
 <script defer src="store-map.js?v=pizza-roma-esneux"></script>
 <link rel="stylesheet" href="button-type.css?v=compact-mobile-header">
 <link rel="stylesheet" href="local-fonts.css?v=legal-14"><link rel="stylesheet" href="legal.css?v=map-choice-29">
 </head>
 <body>
+<div id="brand-intro" hidden>
+  <div class="intro-signature">
+    <img src="assets/logo-tiratiti-r.webp" width="768" height="576" alt="Tiratiti" fetchpriority="high">
+    <div class="intro-track" role="progressbar" aria-label="Préparation de l’animation" aria-valuemin="0" aria-valuemax="100"></div>
+  </div>
+  <button type="button" aria-label="Passer l’introduction">Passer <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h16m-6-6 6 6-6 6"/></svg></button>
+</div>
+<script id="intro-controller">
+// Independent of the modules and the network. With scripting off the panel stays hidden.
+(() => {
+  const panel = document.getElementById('brand-intro');
+  const body = document.body;
+  const navigation = performance.getEntriesByType?.('navigation')[0]?.type;
+  const deadline = 2750 - performance.now();
+  body.dataset.loadingState = 'ready';
+  if (deadline < 350 || location.hash || scrollY > 0 || navigation === 'back_forward' ||
+      matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const bar = panel.querySelector('[role="progressbar"]');
+  const skip = panel.querySelector('button');
+  let closed = false, firstFrame = false, received = 0, displayed = 0, release;
+  const timeout = setTimeout(finish, deadline);
+  function finish() {
+    if (closed) return;
+    closed = true;
+    clearTimeout(timeout);
+    clearTimeout(release);
+    removeEventListener('keydown', onKey);
+    removeEventListener('scroll', finish);
+    removeEventListener('pagehide', finish);
+    body.dataset.loadingState = 'ready';
+    panel.inert = true;
+    setTimeout(() => {
+      panel.hidden = true;
+      document.dispatchEvent(new Event('tiratiti-intro-end'));
+    }, 245);
+  }
+  function onKey(event) {
+    if (event.key === 'Escape' || event.key === 'Tab') finish();
+  }
+  function update() {
+    if (closed) return;
+    // Reserve the last step for a frame actually painted by the selected player.
+    const percent = Math.floor(received * 95) + (firstFrame ? 5 : 0);
+    if (percent > displayed) {
+      displayed = percent;
+      bar.style.setProperty('--progress', percent / 100);
+      bar.setAttribute('aria-valuenow', percent);
+    }
+    if (percent === 100 && !release) {
+      const minimum = navigation === 'reload' ? 0 : 620;
+      release = setTimeout(finish, Math.max(0, minimum - performance.now()));
+    }
+  }
+  window.TiratitiLoading = {
+    progress(value) {
+      // A retry or a different decoder starts a fresh transfer. Keep the
+      // visible progress monotone while waiting for the replacement.
+      if (value === 0) {
+        firstFrame = false;
+        received = 0;
+        clearTimeout(release);
+        release = undefined;
+      }
+      if (Number.isFinite(value) && value > received) {
+        received = Math.min(1, value);
+        update();
+      }
+    },
+    ready(waitForTransfer) {
+      firstFrame = true;
+      if (!waitForTransfer) received = 1;
+      update();
+    },
+    finish
+  };
+  skip.addEventListener('click', finish);
+  addEventListener('keydown', onKey);
+  addEventListener('scroll', finish, { passive: true });
+  addEventListener('pagehide', finish);
+  body.dataset.loadingState = 'intro';
+  panel.hidden = false;
+})();
+</script>
+<script type="application/json" data-native-video-manifest="assets/hero-hd-video/manifest-fluide.json?v=p1-1"></script>
 <!-- Maquette : photos du projet et visuels provisoires, sources documentées dans PHOTOS-MAQUETTE-22.md. -->
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="icon-pot" viewBox="0 0 32 32"><path d="M10 5h12M10 8h12M9 11c-2 3-2 8-2 12 0 4 2 5 9 5s9-1 9-5c0-4 0-9-2-12Z"/><path d="M11 17h10v6H11z"/></symbol>
@@ -156,5 +241,5 @@
 </main>
 <footer class="site-footer"><div class="footer-main"><a class="footer-logo" href="#accueil" aria-label="Tiratiti, accueil"><img src="assets/logo-tiratiti-r.webp" alt="Tiratiti — Your Homemade Tiramisu" width="768" height="576"></a><nav aria-label="Navigation de pied de page"><a href="#histoire">L'histoire</a><a href="#parfums">Les goûts</a><a href="#ou-nous-trouver">Où nous trouver</a><a href="revendeurs.html#contact">Devenir revendeur</a><a href="#evenements">Pour vos événements</a></nav><div class="footer-signoff"><a href="#accueil" aria-label="Revenir en haut de page" title="Haut de page">↑</a></div></div><div class="footer-bottom"><span>2026 © TIRATITI</span><span>TIRAMISU ARTISANAL · PROVINCE DE LIÈGE</span><a href="#accueil">ENCORE UNE CUILLÈRE ?</a></div><nav class="legal-links" aria-label="Informations légales"><a href="mentions-legales.html">Mentions légales</a><a href="confidentialite.html">Confidentialité</a><a href="cookies.html">Cookies</a><button type="button" data-privacy-open>Gérer mes cookies</button></nav><noscript><p>JavaScript est désactivé : la carte externe reste bloquée. Pour supprimer vos préférences, utilisez les réglages de votre navigateur.</p></noscript></footer>
 <aside class="floating-actions" aria-label="Accès rapides"><a href="#ou-nous-trouver" aria-label="Trouver nos revendeurs"><svg class="icon" aria-hidden="true"><use href="#icon-location"/></svg></a></aside>
-<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=photos-histoire"></script><script src="site-interactions.js?v=full-mobile-logo" defer></script><script type="module" src="loading.js?v=photos-histoire"></script>
+<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=photos-histoire"></script><script src="site-interactions.js?v=full-mobile-logo" defer></script><script type="module" src="loading.js?v=intro-16"></script>
 <script src="heading-scroll.js?v=later-31" defer></script></body></html>

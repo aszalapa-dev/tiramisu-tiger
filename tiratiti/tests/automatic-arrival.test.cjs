@@ -5,7 +5,7 @@ const path=require('node:path');
 const {heroFrameProgress,heroFrameCount,heroTurnFrames,heroTurnAngles,heroGestureAtFrame,heroGestureReveal}=require('../hero-dec01/hero-motion.js');
 const {placeProductFrame}=require('../hero-dec01/sequence-framing.js');
 const source=fs.readFileSync(require('node:path').resolve(__dirname,'../loading.js'),'utf8').replace(/^import .*?;\r?\n/gm,'');
-function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{stageSize=[width*.68,700],dpr=2}={}){
+function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{stageSize=[width*.68,700],dpr=2,profile={},intro}={}){
   const calls=[],events={};
   const classes=new Set(),stage={clientWidth:stageSize[0],clientHeight:stageSize[1],dataset:{progress:'.3'},classList:{add:v=>classes.add(v),remove:v=>classes.delete(v),toggle(v,on){if(on)classes.add(v);else classes.delete(v);}},setAttribute(){}};
   const button={hidden:true,addEventListener(name,fn){events.retry=fn;}};
@@ -17,14 +17,120 @@ function arrive(width=390,coarse=false,search='',dataSaver=false,reduce=false,{s
   const status={textContent:''},scene={dataset:{},style:{setProperty(){}},querySelectorAll:()=>headings};
   const host={children:[],classList:{toggle(){}},replaceChildren(){this.children=[];},append(node){this.children.push(node);}};
   const hint={};
-  const document={body:{dataset:{}},createElement:tag=>({tag,style:{},listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},setPointerCapture(){}}),querySelector:selector=>({'#scene':scene,'#product-stage':stage,'#poster':{src:'poster.webp'},'#pot':canvas,'#retry-3d':button,'#scene-status':status,'#dialog-visual':host,'.drag-hint':hint})[selector]};
+  const document={body:intro?.body??{dataset:{}},createElement:tag=>({tag,style:{},listeners:{},setAttribute(){},addEventListener(name,fn){this.listeners[name]=fn;},setPointerCapture(){}}),querySelector:selector=>({'#scene':scene,'#product-stage':stage,'#poster':{src:'poster.webp'},'#pot':canvas,'#retry-3d':button,'#scene-status':status,'#dialog-visual':host,'.drag-hint':hint})[selector]};
   const createRenderedSequence=options=>{const record={...options,poses:[]};calls.push(record);return {ready:Promise.resolve(),render:p=>record.poses.push(p),dispose(){record.disposed=true;}};};
   const createScrollPlayhead=({onProgress})=>({set:onProgress,suspend(){},resume(){}});
   const media={matches:reduce,addEventListener(n,f){events['reduce:'+n]=f;}};
-  new Function('document','window','addEventListener','matchMedia','innerWidth','createRenderedSequence','createDetailSequence','createScrollPlayhead','heroFrameProgress','heroFrameCount','heroGestureAtFrame','heroGestureReveal','placeProductFrame',source)(document,{location:{search},navigator:{connection:{saveData:dataSaver}},devicePixelRatio:dpr},(n,f)=>events[n]=f,
+  new Function('document','window','addEventListener','matchMedia','innerWidth','createRenderedSequence','createDetailSequence','createScrollPlayhead','heroFrameProgress','heroFrameCount','heroGestureAtFrame','heroGestureReveal','placeProductFrame',source)(document,{location:{search},navigator:{connection:{saveData:dataSaver},...profile},devicePixelRatio:dpr,TiratitiLoading:intro?.controller},(n,f)=>events[n]=f,
     q=>q.includes('reduce')?media:{matches:coarse},width,createRenderedSequence,createRenderedSequence,createScrollPlayhead,heroFrameProgress,heroFrameCount,heroGestureAtFrame,heroGestureReveal,placeProductFrame);
   return {calls,events,canvas,stage,scene,headings,classes,button,status,host,hint,media};
 }
+
+function openIntro({hash='',reduce=false,type='navigate',time=0}={}){
+  const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+  const script=html.match(/<script id="intro-controller">([\s\S]*?)<\/script>/)?.[1]??'';
+  const timers=new Map(),events={},body={dataset:{}},window={};
+  const listen=(name,fn)=>{events[name]=fn;};
+  const bar={style:{setProperty(){}},setAttribute(key,value){this[key]=value;}};
+  const skip={addEventListener:listen};
+  const panel={hidden:true,querySelector:key=>key==='button'?skip:bar,addEventListener:listen};
+  let id=0;
+  const advance=ms=>{
+    const end=time+ms;
+    for(;;){
+      const next=[...timers.entries()].sort((a,b)=>a[1].at-b[1].at)[0];
+      if(!next||next[1].at>end)break;
+      timers.delete(next[0]);time=next[1].at;next[1].fn();
+    }
+    time=end;
+  };
+  require('node:vm').runInNewContext(script,{
+    window,location:{hash},scrollY:0,matchMedia:()=>({matches:reduce}),Event,
+    document:{body,getElementById:()=>panel,dispatchEvent:event=>{events[event.type]=(events[event.type]||0)+1;}},
+    performance:{now:()=>time,getEntriesByType:()=>[{type}]},
+    setTimeout(fn,delay){timers.set(++id,{fn,at:time+delay});return id;},clearTimeout:key=>timers.delete(key),
+    addEventListener:listen,removeEventListener:name=>delete events[name]
+  });
+  return {advance,panel,bar,events,body,controller:window.TiratitiLoading};
+}
+
+test('arrival waits for both the light transfer and a real first video frame, in either order',()=>{
+  for(const first of ['frame','transfer']){
+    const intro=openIntro(),player=arrive(390,true,'',false,false,{intro}).calls[0];
+    assert.equal(intro.panel.hidden,false);
+    player.onPreload?.(.4);
+    assert.ok(Number(intro.bar['aria-valuenow'])>0&&Number(intro.bar['aria-valuenow'])<100);
+    const frame=()=>player.onReady({backend:'video'}),transfer=()=>player.onPreload(1);
+    (first==='frame'?frame:transfer)();intro.advance(1300);
+    assert.equal(intro.body.dataset.loadingState,'intro');
+    (first==='frame'?transfer:frame)();intro.advance(350);
+    assert.equal(intro.panel.hidden,true);
+    assert.equal(intro.body.dataset.loadingState,'ready');
+  }
+});
+
+test('the intro opens the page within three seconds even if application scripts never run',()=>{
+  const intro=openIntro({time:600});
+  assert.equal(intro.panel.hidden,false);
+  intro.advance(2400);
+  assert.equal(intro.panel.hidden,true);
+  assert.equal(intro.body.dataset.loadingState,'ready');
+  assert.equal(intro.events['tiratiti-intro-end'],1);
+});
+
+test('direct links, history restoration and reduced motion skip the intro entirely',()=>{
+  for(const options of [{hash:'#parfums'},{type:'back_forward'},{reduce:true},{time:3100}]){
+    const intro=openIntro(options);
+    assert.equal(intro.panel.hidden,true);assert.equal(intro.body.dataset.loadingState,'ready');
+  }
+});
+
+test('skip, error and image fallback release the page without a complete video transfer',()=>{
+  for(const action of ['skip','error','images','reduce']){
+    const intro=openIntro(),f=arrive(390,true,'',false,false,{intro}),player=f.calls[0];
+    assert.equal(intro.panel.hidden,false);
+    if(action==='skip')intro.events.click();
+    if(action==='error')player.onError();
+    if(action==='images'){player.onFallback();player.onReady({backend:'images'});}
+    if(action==='reduce'){f.media.matches=true;f.events['reduce:change']();}
+    intro.advance(1100);
+    assert.equal(intro.panel.hidden,true,action);
+    player.onPreload(1);player.onReady({backend:'video'});
+    assert.equal(intro.body.dataset.loadingState,'ready');
+  }
+});
+
+test('weak phones and large high-density displays avoid excessive canvas buffers',()=>{
+  const low=arrive(390,true,'',false,false,{profile:{deviceMemory:2},dpr:3}).calls[0];
+  assert.ok(low.pixelDensityLimit<=2);
+  assert.ok(low.videoManifestUrl,'Keep the lightweight video path on modest phones');
+  const tablet=arrive(1024,true,'',false,false,{stageSize:[1024,1366],dpr:3}).calls[0];
+  assert.ok(1024*1366*tablet.pixelDensityLimit**2<2800000);
+});
+
+test('a phone using the WebP preview also waits for its transfer and first pose',()=>{
+  const intro=openIntro(),f=arrive(390,true,'',false,false,{intro}),player=f.calls[0];
+  assert.equal(player.imageProfile.swipe,true);
+  player.onPreload(0);player.onReady({backend:'images',preloading:true});
+  intro.advance(1000);assert.equal(intro.panel.hidden,false);
+  player.onPreload(1);intro.advance(350);assert.equal(intro.panel.hidden,true);
+});
+
+test('switching from an unsupported video to WebP waits for the new transfer',()=>{
+  const intro=openIntro(),f=arrive(390,true,'',false,false,{intro}),player=f.calls[0];
+  player.onPreload(1);player.onFallback();player.onPreload(0);
+  player.onReady({backend:'images',preloading:true});
+  intro.advance(900);
+  assert.equal(intro.panel.hidden,false);
+  player.onPreload(1);intro.advance(350);
+  assert.equal(intro.panel.hidden,true);
+});
+
+test('the animation keeps its initial canvas visible while the poster image is missing',()=>{
+  const {calls,classes}=arrive();
+  calls[0].onReady({backend:'video'});
+  assert.ok(classes.has('poster-pending'));
+});
 test('phone arrival automatically uses the sharp rendered animation, without importing real-time 3D',()=>{
   const f=arrive();assert.equal(f.calls.length,1);assert.equal(f.calls[0].manifestUrl,'assets/hero-hd/manifest.json?v=hd-1');
   assert.equal(f.calls[0].pixelDensityLimit,3);
