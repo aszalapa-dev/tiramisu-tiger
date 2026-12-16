@@ -2,7 +2,7 @@
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = n => Math.max(0, Math.min(1, n));
   const headings = [...document.querySelectorAll('main h1, main h2')]
-    .filter(el => !el.closest('.journey, dialog'))
+    .filter(el => !el.closest('.journey, dialog, .professional'))
     .map(el => {
       el.setAttribute('aria-label', el.innerText.replace(/\n/g, ' '));
       el.removeAttribute('data-reveal');

@@ -2,14 +2,18 @@
   'use strict';
 
   const home = document.body.dataset.home || '';
-  // The footer has its own full-width link to the stores.
+  // Keep the map shortcut clear of both contact actions and the footer.
   const shortcut = document.querySelector('.floating-actions');
-  const footer = document.querySelector('.site-footer');
-  if (shortcut && footer && 'IntersectionObserver' in window) {
+  if (shortcut && 'IntersectionObserver' in window) {
+    const visible = new Set();
     const visibility = new IntersectionObserver(entries => {
-      shortcut.hidden = entries[entries.length - 1].isIntersecting;
+      for (const entry of entries) {
+        if (entry.isIntersecting) visible.add(entry.target);
+        else visible.delete(entry.target);
+      }
+      shortcut.hidden = visible.size > 0;
     });
-    visibility.observe(footer);
+    document.querySelectorAll('.professional, .site-footer').forEach(section => visibility.observe(section));
   }
 
   const menu = document.createElement('dialog');
