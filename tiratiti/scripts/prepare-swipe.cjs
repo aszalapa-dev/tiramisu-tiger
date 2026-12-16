@@ -3,13 +3,29 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const {createHash} = require('node:crypto');
-const sharp = require('sharp');
+
+// The same transparent preview serves both profiles. Keep its original
+// crop in HD coordinates, as the transparent margins differ by a few pixels.
+function sharePreview(sd) {
+  const file=path.join(__dirname,'../assets/hero-hd/manifest.json');
+  const hd=JSON.parse(fs.readFileSync(file,'utf8'));
+  const scale=hd.width/sd.width;
+  const crops={};
+  for(const [index] of sd.swipe.tiles){
+    if(sd.frames[index]!==hd.frames[index])throw new Error('Pose incompatible : '+index);
+    crops[index]=sd.crops[index].map(value=>Number((value*scale).toFixed(4)));
+  }
+  hd.swipe={...sd.swipe,file:'../hero-hd-sd/'+sd.swipe.file,crops};
+  fs.writeFileSync(file,JSON.stringify(hd)+'\n');
+}
 
 async function prepare() {
   const dir = path.join(__dirname, '../assets/hero-hd-sd');
   const file = 'swipe.webp';
   const manifestPath = path.join(dir,'manifest.json');
   const manifest = JSON.parse(fs.readFileSync(manifestPath));
+  if(process.argv.includes('--reuse'))return sharePreview(manifest);
+  const sharp = require('sharp');
   const tiles = [], layers = [];
   const width = 2048;
   let x = 2, y = 2, row = 0;
@@ -35,6 +51,7 @@ async function prepare() {
   manifest.swipe={file,revision,width,height,bytes:buffer.length,tiles:tiles.sort((a,b)=>a[0]-b[0])};
   fs.writeFileSync(path.join(dir,file),buffer);
   fs.writeFileSync(manifestPath,JSON.stringify(manifest)+'\n');
+  sharePreview(manifest);
   console.log(tiles.length, 'poses,',width,height,buffer.length,'bytes');
 }
 prepare().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,14 +1,16 @@
 import {poseURL} from './sequence-assets.js?v=delivery-dec03';
 import {placeProductFrame} from './sequence-framing.js?v=delivery-dec03';
 
-const stillDelay=140;
+const stillDelay=115, heldDelay=180;
 
 export function createHeroDetail({stage,image,manifestUrl,compact,firstIndex,trace}){
   const document=stage.ownerDocument,view=document.defaultView;
   const base=new URL(manifestUrl,document.baseURI);
+  const now=()=>view.performance.now();
+  let lastInput=now();
   let target=-1,painted=-1,position=-1,generation=0,timer,visibleFrame=null;
   let active=true,touching=false,loadingStill=false;
-  let manifest;
+  let manifest,source;
 
   function hide(){
     if(!visibleFrame)return;
@@ -20,6 +22,7 @@ export function createHeroDetail({stage,image,manifestUrl,compact,firstIndex,tra
   function cancelPending(){
     generation++;
     view.clearTimeout(timer);
+    timer=undefined;
     if(loadingStill){
       loadingStill=false;
       trace?.('hd:cancel');
@@ -54,16 +57,19 @@ export function createHeroDetail({stage,image,manifestUrl,compact,firstIndex,tra
       return response.json();
     });
   }
-  async function show(token,index){
+  async function show(token,index,frameSource){
+    let objectURL;
     try{
-      const dimensions=await loadManifest();
-      if(token!==generation||document.hidden)return;
+      const dimensions=frameSource?.dimensions??await loadManifest();
+      if(token!==generation||document.hidden||!active)return;
       const exact=dimensions.detailFrames?.[index];
-      const url=exact?new URL(exact.file,base):poseURL(dimensions,index,base);
       const crop=exact?.crop??dimensions.crops?.[index]??[0,0,dimensions.width,dimensions.height];
+      // Reuse the compressed original, bypassing both a second download and
+      // the smaller canvas of a memory-limited phone. The spoon has a dedicated still.
+      if(!exact&&frameSource?.blob)objectURL=URL.createObjectURL(frameSource.blob);
       loadingStill=true;
       trace?.('hd:request',index,Boolean(exact));
-      image.src=url.href;
+      image.src=objectURL??(exact?new URL(exact.file,base):poseURL(dimensions,index,base)).href;
       await image.decode();
       if(token!==generation||document.hidden)return;
       const frame={dimensions,index,crop};
@@ -75,14 +81,20 @@ export function createHeroDetail({stage,image,manifestUrl,compact,firstIndex,tra
     }catch{
       // The moving frame remains visible if a separate still is unavailable.
     }finally{
+      if(objectURL)URL.revokeObjectURL(objectURL);
       if(token===generation)loadingStill=false;
     }
   }
   function schedule(){
-    if(!active||touching||target<firstIndex||painted!==target||visibleFrame)return;
-    view.clearTimeout(timer);
+    if(!active||target<firstIndex||painted!==target||visibleFrame||loadingStill||
+       timer!==undefined||source?.blob===null)return;
     const token=++generation,index=target;
-    timer=view.setTimeout(()=>show(token,index),stillDelay);
+    // Count the time spent fetching and decoding toward the pause.
+    const remaining=Math.max(0,lastInput+(touching?heldDelay:stillDelay)-now());
+    timer=view.setTimeout(()=>{
+      timer=undefined;
+      show(token,index,source);
+    },remaining);
   }
   if(view.ResizeObserver)new view.ResizeObserver(()=>{if(visibleFrame)place(visibleFrame);}).observe(stage);
 
@@ -91,15 +103,20 @@ export function createHeroDetail({stage,image,manifestUrl,compact,firstIndex,tra
       if(index===target&&nextPosition===position)return;
       target=index;
       position=nextPosition;
-      // A slow finger can move within the same decoded pose.
+      lastInput=now();
+      // Keep a finished still through sub-pixel scroll changes at the same angle.
+      if(visibleFrame?.index===index)return;
       invalidate();
       schedule();
     },
     setTouching(value){
       if(touching===value)return;
       touching=value;
-      if(touching)cancelPending();
-      else schedule();
+      if(touching){
+        lastInput=now();
+        cancelPending();
+      }else if(timer!==undefined)cancelPending();
+      schedule();
     },
     setActive(value){
       if(active===value)return;
@@ -110,14 +127,16 @@ export function createHeroDetail({stage,image,manifestUrl,compact,firstIndex,tra
         invalidate();
       }
     },
-    present(index){
-      if(index>=0)loadManifest();
+    present(index,frameSource){
+      if(index>=0&&!frameSource?.dimensions)loadManifest();
       if(index!==painted)invalidate();
       painted=index;
+      source=frameSource;
       schedule();
     },
     reset(){
       painted=-1;
+      source=undefined;
       invalidate();
     },
   };

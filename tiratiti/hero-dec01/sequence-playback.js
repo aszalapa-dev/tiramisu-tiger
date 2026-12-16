@@ -1,5 +1,5 @@
-import {createRenderedSequence as createImageSequence} from './rendered-sequence.js?v=intro-16';
-import {createNativeVideoSequence} from './native-video-sequence.js?v=intro-16';
+import {createRenderedSequence as createImageSequence} from './rendered-sequence.js?v=sharp-16';
+import {createNativeVideoSequence} from './native-video-sequence.js?v=sharp-16';
 
 // Use the original Blender images when a decoder or renderer is unavailable.
 export function createRenderedSequence(options,environment={}){
@@ -45,7 +45,11 @@ export function createRenderedSequence(options,environment={}){
       const profile=backend==='video'?{manifestUrl:videoManifestUrl}:imageProfile;
       player=players[backend]({...base,...profile,canvas,
         onPreload(ratio){if(!disposed&&token===generation)onPreload?.(ratio);},
-        onPresent(index){if(token===generation)dropStale();base.onPresent?.(index);},
+        onPresent(index,source){
+          if(disposed||token!==generation)return;
+          dropStale();
+          base.onPresent?.(index,source);
+        },
         onReady({preloading=false}={}){
           if(disposed||token!==generation)return;
           canvas.dataset.renderBackend=backend;
