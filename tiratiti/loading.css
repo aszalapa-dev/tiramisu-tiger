@@ -74,6 +74,24 @@
   .product-stage.stable-can { top: 55svh !important; height: 65svh; }
 }
 
+/* Safari iOS peut garder deux bandes opaques après un bloc sticky plein écran.
+   Épingler seulement le point d'ancrage et réserver la hauteur de la scène
+   en fin de parcours pour conserver exactement la même course. */
+.scene-anchor { display: contents; }
+@supports (-webkit-touch-callout: none) and (height: 100svh) {
+  @media (prefers-reduced-motion: no-preference) {
+    .journey { padding-bottom: 100svh; }
+    .scene-anchor {
+      display: block;
+      position: sticky;
+      top: 0;
+      width: 0;
+      height: 0;
+    }
+    .scene-anchor > .scene { position: relative; width: 100vw; }
+  }
+}
+
 /* F2 (30/11) : sur iPhone, Safari ne donne la position du defilement a la page que toutes les 100 ms tant que sa barre d'adresse
    bouge (WebKit 307463) : texte et canette avançaient a 10 images par seconde. Une animation liee au defilement et calculee sur le fil
    principal (propriete non acceleree) leve cette limite. Aucun effet visible ; inactive sans animation-timeline ou en mouvement reduit. */
