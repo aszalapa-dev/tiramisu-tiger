@@ -1,5 +1,4 @@
-import { createRenderedSequence as createDetailSequence } from './sequence-playback.js?v=original-motion-29';
-import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=delivery-dec03';
+import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=intro-16';
 import { createScrollPlayhead } from './hero-dec01/scroll-playhead.js?v=delivery-dec03';
 import { createHeroDetail } from './hero-dec01/hero-detail.js?v=delivery-dec03';
 import { heroFrameProgress, heroFrameCount, heroTurnFrames, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-rim';
@@ -35,6 +34,18 @@ const heroManifestUrl=hdPreview&&needsHDPoses()?'assets/hero-hd/manifest.json?v=
 const reader=query.get('lecteur');
 const videoManifestUrl=compact&&hdPreview&&reader!=='images'&&reader!=='hd'
   ? `assets/hero-hd-video/manifest${reader==='video'?'':'-fluide'}.json?v=p1-1`
+  : undefined;
+// Cap the actual drawing surface, not the CSS size of the can. On small devices
+// keep the lightweight video path even when memory limits the final resolution.
+const memory=window.navigator?.deviceMemory;
+const cores=window.navigator?.hardwareConcurrency;
+const modest=(memory>0&&memory<=2)||(cores>0&&cores<=4);
+const pixels=Math.max(1,(stage?.clientWidth||innerWidth)*(stage?.clientHeight||window.innerHeight||1));
+const density=compact&&hdPreview
+  ? Math.min(modest?2:3, Math.sqrt((modest?1150000:2600000)/pixels))
+  : 1.5;
+const imageProfile=compact&&!forceHD&&reader!=='hd'&&reader!=='images'
+  ? {manifestUrl:'assets/hero-hd-sd/manifest.json?v=intro-16',pixelDensityLimit:Math.min(density,2),swipe:true}
   : undefined;
 const trace=window.TiratitiTrace?.record;
 const detailImage=document.querySelector('#hero-detail');
@@ -92,8 +103,12 @@ if(window.IntersectionObserver){
   },{rootMargin:'80px'}).observe(stage);
 }
 if(!canAnimate())playhead.suspend();
-document.body.dataset.loadingState='ready';
-window.TiratitiLoading={stage(){},finish(){}};
+const intro=window.TiratitiLoading;
+// Keep the first render visible if the cover photo is missing or still on the wire.
+if(stage&&poster&&!(poster.complete&&poster.naturalWidth)){
+  stage.classList.add('poster-pending');
+  poster.addEventListener?.('load',()=>stage.classList.remove('poster-pending'),{once:true});
+}
 
 function showGestureTitle(index = -1) {
   if (!scene) return;
@@ -129,7 +144,8 @@ function startHero(){
   stage.setAttribute('aria-busy','true');
   status.textContent='Préparation de l’animation de la canette.';
   hero=createRenderedSequence({canvas,manifestUrl:heroManifestUrl,videoManifestUrl,trace,cacheLimit:compact?10:9,
-    directScroll:compact,productPoster:poster,lockProductSize:true,pixelDensityLimit:compact&&hdPreview?3:1.5,
+    directScroll:compact,productPoster:poster,lockProductSize:true,pixelDensityLimit:density,imageProfile,
+    onPreload(ratio){if(token===attempt)intro?.progress(ratio);},
     onCanvas(next){canvas=next;},
     onFallback({keptFrame=false}={}){
       if(token!==attempt)return;
@@ -146,8 +162,9 @@ function startHero(){
       stage.classList.toggle('is-moving',index>0);
       if(canvas.dataset.renderBackend==='video'&&canAnimate())heroDetail?.present(index);
     },
-    onReady(){
+    onReady({backend,preloading}={}){
       if(token!==attempt)return;
+      intro?.ready(backend==='video'||preloading);
       stage.classList.add('loaded');stage.setAttribute('aria-busy','false');
       canvas.dataset.renderMode='blender';
       trace?.('player:ready',canvas.dataset.renderBackend);
@@ -156,6 +173,7 @@ function startHero(){
     onError(){
       if(token!==attempt)return;
       trace?.('player:error');
+      intro?.finish();
       showGestureTitle();
       heroDetail?.reset();
       stage.classList.remove('loaded');stage.classList.remove('is-moving');stage.setAttribute('aria-busy','false');
@@ -169,6 +187,7 @@ function startHero(){
   hero.render(frameProgress);
 }
 function holdPoster(){
+  intro?.finish();
   showGestureTitle();
   attempt++;trace?.('player:hold');
   hero?.dispose();hero=null;heroDetail?.reset();
@@ -236,7 +255,7 @@ addEventListener('tiratiti-flavor',event=>{
   detailCanvas.addEventListener('keydown',e=>{
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();move(e.key==='ArrowLeft'?-.025:.025);}
   });
-  dialogPlayer=createDetailSequence({canvas:detailCanvas,manifestUrl:detailManifestUrl,fixedScale:true,
+  dialogPlayer=createRenderedSequence({canvas:detailCanvas,manifestUrl:detailManifestUrl,fixedScale:true,
     onReady(){if(token===dialogToken)photo.hidden=true;},
     onError(){if(token===dialogToken){photo.hidden=false;detailCanvas.hidden=true;hint.textContent='La photo du produit reste disponible.';}}
   });
@@ -246,4 +265,4 @@ addEventListener('tiratiti-dialog-close',()=>{dialogToken++;dialogPlayer?.dispos
 if(stage&&poster){
   if(reduceMotion.matches)holdPoster();else startHero();
   reduceMotion.addEventListener?.('change',()=>{if(reduceMotion.matches)holdPoster();else if(!hero)startHero();});
-}
+}else intro?.finish();

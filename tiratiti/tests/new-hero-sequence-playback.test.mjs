@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createRenderedSequence} from '../hero-dec01/sequence-playback.js';
 const flush=async()=>{for(let i=0;i<5;i++)await Promise.resolve();};
-function fixture(supportsVideo=true){
+function fixture(supportsVideo=true,options={}){
  const calls=[],transitions=[];let errors=0,readyCount=0;
  function canvas(){return {dataset:{},cloneNode(){return canvas();},replaceWith(next){transitions.push(next);},after(){transitions.push('after');},remove(){transitions.push('remove');}};}
  const initial=canvas();
@@ -10,11 +10,30 @@ function fixture(supportsVideo=true){
   const record={backend,options,poses:[],disposed:false};calls.push(record);
   return {ready:new Promise(()=>{}),render:p=>record.poses.push(p),dispose(){record.disposed=true;}};
  };
- const player=createRenderedSequence({canvas:initial,manifestUrl:'images/manifest.json',videoManifestUrl:'video/manifest.json',
+ const player=createRenderedSequence({...options,canvas:initial,manifestUrl:'images/manifest.json',videoManifestUrl:'video/manifest.json',
   onFallback(info){transitions.push(info?.keptFrame?'kept':'poster');},onCanvas(){transitions.push('canvas');},onReady(){readyCount++;},onError(){errors++;}},
   {supportsVideo,createVideo:factory('video'),createImages:factory('images')});
  return {player,calls,transitions,initial,get errors(){return errors;},get readyCount(){return readyCount;}};
 }
+test('mobile image profile applies both without WebCodecs and after a structural video failure',async()=>{
+ for(const supported of [true,false]){
+  const f=fixture(supported,{imageProfile:{manifestUrl:'small/manifest.json',pixelDensityLimit:2},pixelDensityLimit:3});
+  await flush();
+  if(supported){
+   assert.equal(f.calls[0].options.pixelDensityLimit,3);
+   f.calls[0].options.onError(Object.assign(new Error('unsupported'),{structural:true}));await flush();
+  }
+  assert.equal(f.calls.at(-1).options.manifestUrl,'small/manifest.json');
+  assert.equal(f.calls.at(-1).options.pixelDensityLimit,2);
+ }
+});
+test('a replaced video reader cannot prematurely finish the loading bar',async()=>{
+ const progress=[];
+ const f=fixture(true,{onPreload:value=>progress.push(value)});await flush();
+ const first=f.calls[0].options;first.onPreload(.1);first.onError(new Error('reset'));await flush();
+ first.onPreload(1);f.calls[1].options.onPreload(.4);
+ assert.deepEqual(progress,[.1,.4]);
+});
 test('supported video starts automatically at the latest scroll pose',async()=>{
  const f=fixture();f.player.render(.42);await flush();
  assert.equal(f.calls[0].backend,'video');assert.equal(f.calls[0].options.manifestUrl,'video/manifest.json');

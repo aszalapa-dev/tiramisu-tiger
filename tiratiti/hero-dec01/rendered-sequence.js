@@ -3,11 +3,14 @@ import {createSequenceTimeline} from './sequence-timeline.js?v=delivery-dec03';
 import {fitSequenceFrame,placeProductFrame} from './sequence-framing.js?v=delivery-dec03';
 
 // Keep compressed lookahead separate from the small decoded image window.
-export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onError=()=>{},cacheLimit,fixedScale=false,lockProductSize=false,productPoster,pixelDensityLimit=1.5,directScroll=false,largerPortrait=false,onProductLayout,onPresent,trace},environment={}){
+export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onError=()=>{},cacheLimit,fixedScale=false,lockProductSize=false,productPoster,pixelDensityLimit=1.5,directScroll=false,largerPortrait=false,onProductLayout,onPresent,onPreload,swipe=false,trace},environment={}){
   const view=canvas.ownerDocument?.defaultView||globalThis,doc=canvas.ownerDocument;
   const compact=environment.compact??((view.innerWidth||1024)<=760||
     ((view.innerWidth||1024)<=1024&&view.matchMedia?.('(pointer: coarse)').matches));
-  const capacity=Math.max(3,Math.floor(cacheLimit||(compact?6:20)));
+  const touchPlayback=compact&&directScroll;
+  const now=environment.now??(()=>view.performance?.now()??Date.now());
+  const maxCapacity=Math.max(3,Math.floor(cacheLimit||(compact?6:20)));
+  let capacity=maxCapacity;
   const blobCapacity=directScroll?48:32,density=Math.min(environment.pixelRatio??view.devicePixelRatio??1,pixelDensityLimit);
   const fetchFile=environment.fetch||view.fetch.bind(view),decode=environment.decode||decodeFrame;
   const measure=environment.measure||(()=>lockProductSize&&canvas.clientWidth&&canvas.clientHeight
@@ -22,9 +25,59 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
   const blobs=new Map(),bitmaps=new Map(),fetches=new Map(),decodes=new Map(),failedFrames=new Set();
   let frames=[],crops=null,framing=null,posterSource=null,timeline,pose,progress=0,direction=1,width=1,height=1,versioned=false,bitmapResizeSupported=true;
   let fetchWanted=[],decodeWanted=[],visible=true,disposed=false,failed=false,settled=false;
-  let uprightTurn=false,trackingGesture=false;
+  let uprightTurn=false,trackingGesture=false,slowTransfers=false;
   let frame=null,painted=-1,pendingPaint=-1,blobCandidate=-1,paintedKey='',lastCoordinate=null,lastRelativeScale=1,needsRestore=false,motionEpoch=0,fetchOrder=0,resolveReady,rejectReady;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});ready.catch(()=>{});
+
+
+  // One transparent sheet covers the whole swipe on phones without AVC.
+  // An individual, sharp Blender frame replaces it once the finger stops.
+  let sheet=null,sheetLoading=false,paintedTile=null,stillTimer=null;
+  async function loadSheet(info){
+    sheetLoading=true;
+    onPreload?.(0);
+    try{
+      const url=new URL(info.file,manifestURL);
+      url.searchParams.set('v',info.revision);
+      const response=await fetchFile(url.href,{signal:manifestController.signal,cache:'force-cache'});
+      if(!response.ok)throw new Error('Aperçu indisponible');
+      let blob;
+      if(response.body?.getReader&&info.bytes>0){
+        const reader=response.body.getReader(),chunks=[];
+        let received=0;
+        for(;;){
+          const {value,done}=await reader.read();
+          if(done)break;
+          received+=value.byteLength;
+          if(received>info.bytes){await reader.cancel();throw new Error('Taille de l’aperçu incorrecte');}
+          chunks.push(value);
+          if(!disposed&&!failed)onPreload?.(.95*received/info.bytes);
+        }
+        if(received!==info.bytes)throw new Error('Aperçu incomplet');
+        blob=new Blob(chunks,{type:'image/webp'});
+      }else blob=await response.blob();
+      if(disposed||failed)return;
+      const image=await decode(blob);
+      if(disposed||failed){release(image);return;}
+      if(image.width&&image.height&&(image.width!==info.width||image.height!==info.height)){
+        release(image);throw new Error('Format d’aperçu incorrect');
+      }
+      sheet={image,tiles:info.tiles};
+    }catch(error){
+      if(!disposed&&!failed)trace?.('webp:preview-off',error.message);
+    }finally{
+      sheetLoading=false;
+      if(!disposed&&!failed){
+        onPreload?.(1);
+        if(pose)plan();
+      }
+    }
+  }
+  function releaseSheet(){
+    clearTimeout(stillTimer);
+    if(sheet)release(sheet.image);
+    sheet=null;
+  }
 
   function canShow(){return !disposed&&!failed&&visible&&!isHidden();}
   function release(bitmap){bitmap.close?.();}
@@ -38,7 +91,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     }
   }
   function cancelPaint(){if(frame!==null){cancel(frame);frame=null;}}
-  function requestPaint(){if(canShow()&&bitmaps.size&&frame===null)frame=schedule(()=>{frame=null;paint();});}
+  function requestPaint(){if(canShow()&&(bitmaps.size||sheet)&&frame===null)frame=schedule(()=>{frame=null;paint();});}
   function placement(index, relativeScale=1){
     const dimensions={width,height,framing,frames};
     const locked=lockProductSize&&placeProductFrame(dimensions,canvas.width,canvas.height,index,compact,{largerPortrait});
@@ -60,21 +113,23 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     productPoster.style.setProperty('--can-poster-left',rect.x/density+'px');
     productPoster.style.setProperty('--can-poster-top',rect.y/density+'px');
   }
-  function drawBitmap(bitmap,relativeScale,index){
+  function drawBitmap(bitmap,relativeScale,index,tile){
     const rect=placement(index,relativeScale);
     context.clearRect(0,0,canvas.width,canvas.height);
     const crop=crops?.[index];
     if(crop){
       const [x,y,w,h]=crop,scaleX=rect.width/width,scaleY=rect.height/height;
-      context.drawImage(bitmap,rect.x+x*scaleX,rect.y+y*scaleY,w*scaleX,h*scaleY);
+      const dest=[rect.x+x*scaleX,rect.y+y*scaleY,w*scaleX,h*scaleY];
+      if(tile)context.drawImage(bitmap,...tile.slice(1),...dest);
+      else context.drawImage(bitmap,...dest);
     }else context.drawImage(bitmap,rect.x,rect.y,rect.width,rect.height);
   }
   function restoreVisibleFrame(){
-    if(!needsRestore||!canShow()||!bitmaps.has(painted))return;
+    if(!needsRestore||!canShow()||!paintedTile&&!bitmaps.has(painted))return;
     // Resize clears the backing buffer. Restore its visible frame immediately,
     // even when the latest scroll target is still loading or decoding.
-    drawBitmap(bitmaps.get(painted),lastRelativeScale,painted);
-    paintedKey=[painted,lastRelativeScale,canvas.width,canvas.height,framing&&!(lockProductSize&&framing.productLock)?progress:0].join('/');needsRestore=false;
+    drawBitmap(paintedTile?sheet.image:bitmaps.get(painted),lastRelativeScale,painted,paintedTile);
+    paintedKey=[painted,lastRelativeScale,canvas.width,canvas.height,framing&&!(lockProductSize&&framing.productLock)?progress:0,Boolean(paintedTile)].join('/');needsRestore=false;
   }
   function displayDirection(target){
     return directScroll&&lastCoordinate!==null?Math.sign(target-lastCoordinate)||direction:direction;
@@ -85,7 +140,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
       candidate>=target&&(lastCoordinate===null||candidate<=lastCoordinate);
   }
   function paint(){
-    if(!canShow()||!pose||!bitmaps.size)return;
+    if(!canShow()||!pose||!bitmaps.size&&!sheet)return;
     const targetCoordinate=timeline.frameCoordinate(pose.index,pose);
     const travel=displayDirection(targetCoordinate);
     let nearest=-1,distance=Infinity,coordinate;
@@ -97,15 +152,26 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
       const delta=Math.abs(candidate-targetCoordinate);
       if(delta<distance||delta===distance&&index===pose.index){nearest=index;distance=delta;coordinate=candidate;}
     }
+    let tile=null;
+    if(sheet&&distance>0){
+      // A preview must never overshoot the finger or step behind the previous paint.
+      for(const entry of sheet.tiles){
+        const index=entry[0],delta=Math.abs(index-pose.index);
+        if(delta<distance&&usefulCompletedFrame(index)){
+          tile=entry;nearest=coordinate=index;distance=delta;
+        }
+      }
+    }
     if(nearest<0)return;
-    const bitmap=touch(bitmaps,nearest),relativeScale=(fixedScale?1:pose.scale)/timeline.frameScale(nearest);
-    const key=[nearest,relativeScale,canvas.width,canvas.height,framing&&!(lockProductSize&&framing.productLock)?progress:0].join('/');
+    const bitmap=tile?sheet.image:touch(bitmaps,nearest),relativeScale=(fixedScale?1:pose.scale)/timeline.frameScale(nearest);
+    const key=[nearest,relativeScale,canvas.width,canvas.height,framing&&!(lockProductSize&&framing.productLock)?progress:0,Boolean(tile)].join('/');
     if(key===paintedKey){lastCoordinate=coordinate;pendingPaint=-1;return;}
-    drawBitmap(bitmap,relativeScale,nearest);
+    drawBitmap(bitmap,relativeScale,nearest,tile);
+    paintedTile=tile;
     if(canvas.dataset)canvas.dataset.frame=String(nearest+1);
     painted=nearest;paintedKey=key;lastCoordinate=coordinate;lastRelativeScale=relativeScale;pendingPaint=-1;needsRestore=false;
     onPresent?.(nearest);
-    if(!settled){settled=true;resolveReady({frameCount:frames.length,width,height});onReady();}
+    if(!settled){settled=true;resolveReady({frameCount:frames.length,width,height});onReady({preloading:sheetLoading});}
     pumpDecode();pumpFetch();
   }
   function resize(){
@@ -117,7 +183,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
   function abortFetch(key){const job=fetches.get(key);if(job){job.cancelled=true;fetches.delete(key);job.controller.abort();}}
   function fail(error){
     if(disposed||failed)return;
-    failed=true;cancelPaint();for(const index of [...fetches.keys()])abortFetch(index);
+    failed=true;manifestController.abort();releaseSheet();cancelPaint();for(const index of [...fetches.keys()])abortFetch(index);
     for(const bitmap of bitmaps.values())release(bitmap);bitmaps.clear();blobs.clear();
     if(!settled){settled=true;rejectReady(error);}onError(error);
   }
@@ -144,18 +210,18 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
         .then(bitmap=>{
           trace?.('webp:decode-end',index);
           const useful=!disposed&&!failed&&(directScroll||job.epoch===motionEpoch)&&usefulCompletedFrame(index);
-          if(disposed||failed||!decodeWanted.includes(index)&&!useful){release(bitmap);return;}
+          if(disposed||failed||touchPlayback&&!canShow()||!decodeWanted.includes(index)&&!useful){release(bitmap);return;}
           // A slower phone can finish several poses behind the moving window.
           // Keep forward progress rather than throwing every completed job away.
           if(useful)pendingPaint=index;
           bitmaps.set(index,bitmap);trim(bitmaps,capacity,decodeWanted,true);requestPaint();
         })
-        .catch(error=>{if(!disposed&&!failed){failedFrames.add(index);blobs.delete(index);if(index===pose.index)fail(error);}})
+        .catch(error=>{if(!disposed&&!failed){failedFrames.add(index);blobs.delete(index);if(index===pose.index&&!sheet)fail(error);}})
         .finally(()=>{if(decodes.get(index)===job)decodes.delete(index);pumpDecode();});
     }
   }
   function fetchLimit(){
-    if(!settled)return 2;
+    if(!settled||trackingGesture&&slowTransfers)return 2;
     if(!compact||trackingGesture)return 4;
     return lockProductSize?3:2;
   }
@@ -168,12 +234,19 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
       // Wait for its decode instead of cycling other already-cached neighbours.
       const hasSpareBlob=[...blobs.keys()].some(index=>index!==pose.index&&index!==blobCandidate&&!fetchWanted.includes(index));
       if(blobs.size>=blobCapacity&&!hasSpareBlob&&index!==pose.index)break;
-      const job={controller:new AbortController(),cancelled:false,epoch:motionEpoch,order:++fetchOrder};fetches.set(index,job);
+      const job={controller:new AbortController(),cancelled:false,epoch:motionEpoch,order:++fetchOrder,started:touchPlayback?now():0};fetches.set(index,job);
       trace?.('webp:request',index);
       fetchFile(frames[index],{signal:job.controller.signal,...(versioned?{cache:'force-cache'}:{})})
         .then(response=>{if(!response.ok)throw new Error('Image de l’animation indisponible ('+response.status+').');return response.blob?response.blob():response;})
         .then(blob=>{
           if(disposed||failed||job.cancelled)return;
+          if(touchPlayback){
+            // If each WebP stalls for half a second, keep just one protected
+            // transfer and the finger target. Ignore near-instant cache hits.
+            const elapsed=now()-job.started;
+            if(elapsed>500)slowTransfers=true;
+            else if(elapsed>12&&elapsed<180)slowTransfers=false;
+          }
           trace?.('webp:bytes',index,blob.size??null);
           if((directScroll||job.epoch===motionEpoch)&&usefulCompletedFrame(index)){
             const currentUseful=blobCandidate>=0&&blobs.has(blobCandidate)&&usefulCompletedFrame(blobCandidate);
@@ -181,18 +254,45 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
           }
           blobs.set(index,blob);trim(blobs,blobCapacity,fetchWanted,false);pumpDecode();
         })
-        .catch(error=>{if(!disposed&&!failed&&!job.cancelled&&error.name!=='AbortError'){failedFrames.add(index);if(index===pose.index)fail(error);}})
+        .catch(error=>{if(!disposed&&!failed&&!job.cancelled&&error.name!=='AbortError'){failedFrames.add(index);if(index===pose.index&&!sheet)fail(error);}})
         .finally(()=>{if(fetches.get(index)===job)fetches.delete(index);pumpFetch();});
     }
   }
   function plan(previous){
     const step=pose.index-(previous?.index??pose.index);
+    if(sheet||(sheetLoading&&!step)){
+      clearTimeout(stillTimer);
+      for(const index of fetches.keys())if(index!==pose.index)abortFetch(index);
+      capacity=3;
+      decodeWanted=[pose.index];
+      trim(bitmaps,capacity,decodeWanted,true);
+      const moving=settled&&step!==0;
+      fetchWanted=moving?[]:[pose.index];
+      if(moving)stillTimer=setTimeout(()=>{
+        if(!canShow())return;
+        fetchWanted=[pose.index];pumpFetch();
+      },120);
+      pumpDecode();pumpFetch();requestPaint();
+      return;
+    }
     // A steady gesture can prefetch one more image. A cold jump keeps its
     // download lanes focused on reaching the selected pose.
     trackingGesture=uprightTurn&&directScroll&&Math.abs(step)>0&&Math.abs(step)<=4;
     const lookahead=directScroll&&!uprightTurn?{ahead:17,behind:14,lead:1}:{ahead:24,behind:7};
     fetchWanted=timeline.neighbours(pose,direction,32,lookahead);
-    decodeWanted=timeline.neighbours(pose,direction,capacity,directScroll?{lead:1}:undefined);
+    decodeWanted=timeline.neighbours(pose,direction,maxCapacity,directScroll?{lead:1}:undefined);
+    if(touchPlayback&&crops){
+      // Some mobile decoders ignore resize options. Budget about 32 MiB at
+      // original RGBA size, retaining at least the target and two neighbours.
+      let bytes=0;
+      for(const [offset,index] of decodeWanted.entries()){
+        const [,,w,h]=crops[index];
+        bytes+=w*h*4;
+        if(offset>=3&&bytes>32*1024*1024){decodeWanted.length=offset;break;}
+      }
+      capacity=Math.max(3,decodeWanted.length);
+      trim(bitmaps,capacity,decodeWanted,true);
+    }
     if(directScroll&&previous?.segment==='linear'){
       if(Math.abs(step)>=2){
         // Start one request where a fast touch gesture is likely to arrive,
@@ -204,6 +304,19 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
       }
     }
     const large=previous&&(previous.segment!==pose.segment||timeline.distance(previous.index,pose.index)>6);
+    // A flick can outrun the decoded window. Reuse an already downloaded pose
+    // on the way to the new target, without decoding past the finger.
+    if(touchPlayback&&pose.segment==='linear'&&lastCoordinate!==null&&!blobs.has(pose.index)){
+      let remaining=Math.abs(pose.index-lastCoordinate);
+      blobCandidate=-1;
+      for(const index of blobs.keys()){
+        const distance=Math.abs(pose.index-index);
+        if(distance<remaining&&usefulCompletedFrame(index)){
+          remaining=distance;
+          blobCandidate=index;
+        }
+      }
+    }
     // Keep nearby and on-path transfers alive across fast mobile gestures,
     // while reserving a request slot for the exact pose.
     const targetCoordinate=timeline.frameCoordinate(pose.index,pose);
@@ -244,7 +357,19 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     if(!previous||pose.index!==previous.index)failedFrames.delete(pose.index);
     plan(previous);
   }
-  function visibilityChanged(){if(!canShow()){cancelPaint();return;}resize();if(pose)plan();}
+  function visibilityChanged(){
+    if(!canShow()){
+      cancelPaint();
+      if(touchPlayback){
+        // Keep compressed neighbours for the return swipe. Only the displayed
+        // bitmap is needed to restore the canvas after a hidden resize.
+        pendingPaint=-1;
+        for(const [index,bitmap] of bitmaps)if(index!==painted){release(bitmap);bitmaps.delete(index);}
+      }
+      return;
+    }
+    resize();if(pose)plan();
+  }
   const unobserveResize=environment.observeResize?environment.observeResize(resize):observeResize();
   const unobserveVisibility=environment.observeVisibility?environment.observeVisibility(value=>{visible=value;visibilityChanged();}):observeVisibility();
   const unlistenDocument=environment.onDocumentVisibility?environment.onDocumentVisibility(visibilityChanged):listenDocument();
@@ -267,11 +392,13 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
       }
       versioned=typeof manifest.revision==='string'&&manifest.revision.length>0;
       frames=manifest.frames.map((_,index)=>poseURL(manifest,index,manifestURL).href);
+      if(swipe&&touchPlayback&&crops&&!timeline.loopFrames&&manifest.swipe?.tiles?.length)
+        loadSheet(manifest.swipe);
       alignPoster();render(progress);
     }).catch(error=>{if(!disposed&&error.name!=='AbortError')fail(error);});
   function dispose(){
     if(disposed)return;
-    disposed=true;manifestController.abort();cancelPaint();for(const index of [...fetches.keys()])abortFetch(index);
+    disposed=true;manifestController.abort();releaseSheet();cancelPaint();for(const index of [...fetches.keys()])abortFetch(index);
     unobserveResize?.();unobserveVisibility?.();unlistenDocument?.();for(const bitmap of bitmaps.values())release(bitmap);bitmaps.clear();blobs.clear();
     if(!settled){settled=true;rejectReady(new DOMException('Animation fermée.','AbortError'));}
   }

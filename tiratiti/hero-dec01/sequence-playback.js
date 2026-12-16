@@ -1,9 +1,9 @@
-import {createRenderedSequence as createImageSequence} from './rendered-sequence.js?v=delivery-dec03';
-import {createNativeVideoSequence} from './native-video-sequence.js?v=delivery-dec03';
+import {createRenderedSequence as createImageSequence} from './rendered-sequence.js?v=intro-16';
+import {createNativeVideoSequence} from './native-video-sequence.js?v=intro-16';
 
 // Use the original Blender images when a decoder or renderer is unavailable.
 export function createRenderedSequence(options,environment={}){
-  const {videoManifestUrl,onCanvas=()=>{},onFallback=()=>{},onReady=()=>{},onError=()=>{},...base}=options;
+  const {videoManifestUrl,imageProfile,onPreload,onCanvas=()=>{},onFallback=()=>{},onReady=()=>{},onError=()=>{},...base}=options;
   const view=base.canvas.ownerDocument?.defaultView||globalThis;
   const native=environment.supportsVideo??Boolean(videoManifestUrl&&view.VideoDecoder&&view.EncodedVideoChunk);
   const players={
@@ -42,13 +42,15 @@ export function createRenderedSequence(options,environment={}){
       }
     });
     try{
-      player=players[backend]({...base,canvas,manifestUrl:backend==='video'?videoManifestUrl:base.manifestUrl,
+      const profile=backend==='video'?{manifestUrl:videoManifestUrl}:imageProfile;
+      player=players[backend]({...base,...profile,canvas,
+        onPreload(ratio){if(!disposed&&token===generation)onPreload?.(ratio);},
         onPresent(index){if(token===generation)dropStale();base.onPresent?.(index);},
-        onReady(){
+        onReady({preloading=false}={}){
           if(disposed||token!==generation)return;
           canvas.dataset.renderBackend=backend;
           if(!settled){settled=true;resolve({backend});}
-          onReady({canvas,backend});
+          onReady({canvas,backend,preloading});
         },onError:failed});
       player.ready.catch(failed);player.render(progress);
     }catch(error){failed(error);}
