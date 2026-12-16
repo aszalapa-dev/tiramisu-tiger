@@ -32,7 +32,8 @@ function page({width=390,height=700,reduced=false,coarse=true,ingredientList=fal
   if(ingredientList){
     decoration.hasAttribute=name=>name==='data-ingredient-scroll';
     decoration.children=[element('mascarpone'),element('eggs'),element('biscuits')];
-    decoration.getBoundingClientRect=()=>({top:650-context.scrollY,height:300});
+    decoration.children.forEach((row,index)=>{row.offsetTop=650+100*index;});
+    decoration.getBoundingClientRect=()=>({top:650-context.scrollY,height:300,right:context.innerWidth*.95});
   }
   heroTitle.getBoundingClientRect=()=>({bottom:274-context.scrollY});
   poster.getAttribute=posterAttribute;poster.dataset.productLock=posterAttribute('data-product-lock');
@@ -115,17 +116,42 @@ test('scroll geometry is read before hero and decorative style mutations',()=>{
   assert.ok(p.stage.values['--can-turn-offset']!==undefined,'Can position uses a compositor transform offset');
 });
 
-test('mobile ingredients reveal in order without moving beyond the page width',()=>{
-  const p=page({ingredientList:true});p.active();p.scroll(125);
+test('mobile ingredients slide within the available margin and reveal at each row',()=>{
+  const p=page({ingredientList:true});p.active();p.scroll(230);
   const rows=p.decoration.children;
   const opacity=()=>rows.map(row=>Number(row.style.opacity));
-  for(const row of rows)assert.match(row.style.transform,/^translate3d\(0(?:\.00)?px,/);
+  const offsets=()=>rows.map(row=>parseFloat(row.style.transform.slice('translate3d('.length)));
+  const initial=offsets();
+  assert.ok(initial[0]<initial[1]&&initial[1]<initial[2]&&initial[2]<=15.6);
   const [first,second,third]=opacity();
   assert.ok(first>second&&second>third);
   p.scroll(700);assert.deepEqual(opacity(),[1,1,1]);
-  p.scroll(125);assert.deepEqual(opacity(),[first,second,third]);
+  assert.deepEqual(offsets(),[0,0,0]);
+  p.scroll(230);assert.deepEqual(opacity(),[first,second,third]);assert.deepEqual(offsets(),initial);
   p.resize(390,844);
-  for(const row of rows)assert.match(row.style.transform,/^translate3d\(0(?:\.00)?px,/);
+  assert.deepEqual(offsets(),[16,16,16]);
+  p.decoration.getBoundingClientRect=()=>({top:500,right:841,height:300});
+  p.scroll(0);assert.ok(offsets().every(x=>x<=3));
+  const desktop=page({ingredientList:true,width:1440,coarse:false});desktop.active();desktop.scroll(0);
+  assert.match(desktop.decoration.children[0].style.transform,/^translate3d\(80\.00px,/);
+});
+
+test('each stacked workshop photo fades in on entry and reverses with scroll',()=>{
+  for(const index of [0,1,2]){
+    const p=page(),card=p.decoration;
+    card.classList.add('craft-card');
+    const children=[0,1,2].map(i=>({offsetTop:800+350*i}));
+    card.offsetTop=children[index].offsetTop;children[index]=card;
+    card.parentElement={children,getBoundingClientRect:()=>({top:800-p.context.scrollY,height:1000})};
+    const opacity=()=>Number(card.values['--photo-opacity']);
+    const top=card.offsetTop;
+    p.active();p.scroll(top-700);assert.equal(opacity(),0);
+    p.scroll(top-540);const partial=opacity();assert.ok(partial>0&&partial<1);
+    p.scroll(top-390);assert.equal(opacity(),1);
+    p.scroll(top-540);assert.equal(opacity(),partial);
+    p.resize(700,1440);p.scroll(260);
+    assert.equal(opacity(),index===0?.8017:0,'desktop retains its staggered group timing');
+  }
 });
 
 
