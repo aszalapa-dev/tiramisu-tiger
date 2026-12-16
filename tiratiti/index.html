@@ -22,7 +22,7 @@
 <link rel="preload" as="font" href="assets/fonts/InterTight-Black.woff2" type="font/woff2" crossorigin>
 
 
-<link rel="stylesheet" href="redesign.css?v=recettes-16"><link rel="stylesheet" href="site-interactions.css?v=menu-16">
+<link rel="stylesheet" href="redesign.css?v=contacts-vague-16"><link rel="stylesheet" href="site-interactions.css?v=menu-16">
 <link rel="stylesheet" href="loading.css?v=sharp-16">
 <link rel="stylesheet" href="home-map.css?v=compact-stores">
 <script defer src="privacy.js?v=intro-16"></script>
@@ -120,6 +120,7 @@
 <!-- Maquette : photos du projet et visuels provisoires, sources documentées dans PHOTOS-MAQUETTE-22.md. -->
 <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
 <symbol id="icon-pot" viewBox="0 0 32 32"><path d="M10 5h12M10 8h12M9 11c-2 3-2 8-2 12 0 4 2 5 9 5s9-1 9-5c0-4 0-9-2-12Z"/><path d="M11 17h10v6H11z"/></symbol>
+<symbol id="icon-contact-arrow" viewBox="0 0 20 16"><path d="M2 8h16m-6-6 6 6-6 6"/></symbol>
 <symbol id="icon-location" viewBox="0 0 32 32"><path d="M26 13c0 8-10 17-10 17S6 21 6 13a10 10 0 0 1 20 0Z"/><circle cx="16" cy="13" r="3"/></symbol>
 <symbol id="icon-coffee" viewBox="0 0 32 32"><path d="M6 13h18v6a9 9 0 0 1-18 0Zm18 1h2a4 4 0 0 1 0 8h-3M4 29h23M11 9c-5-5 4-5 0-9M19 9c-5-5 4-5 0-9"/></symbol>
 <symbol id="icon-spoon" viewBox="0 0 32 32"><ellipse cx="20" cy="9" rx="6" ry="8" transform="rotate(30 20 9)"/><path d="M16 16 7 30"/></symbol>
@@ -237,7 +238,20 @@
 </article>
 </div></section>
 <section class="home-map" id="ou-nous-trouver" aria-labelledby="map-title"><h2 id="map-title">Où nous trouver</h2><div class="map-panel"><div class="dealer-layout"><aside class="dealer-sidebar" aria-labelledby="dealer-list-title"><div class="dealer-list-heading"><h3 id="dealer-list-title">Nos points de vente</h3><p>Retrouvez Tiratiti en province de Liège.</p></div><div class="dealer-list" id="dealer-list" data-native-scroll tabindex="0" aria-label="Liste des points de vente Tiratiti"></div></aside><div class="map-frame" id="map-frame"><div class="map-badge">5 points de vente</div><div class="map-tools"><button id="reset-map" type="button" aria-label="Voir tous les points de vente" title="Voir tous les points de vente" hidden>⌖</button><button id="expand-map" type="button" aria-label="Agrandir la carte" aria-pressed="false" title="Agrandir la carte" hidden>⛶</button></div><div id="dealer-map" aria-label="Carte des points de vente Tiratiti autour de Liège"><p class="map-loading">La carte Mapbox nécessite votre accord. Les informations et le lien OpenStreetMap restent disponibles.</p></div></div></div><p class="map-notice" id="map-notice" role="status">Les disponibilités peuvent varier selon le point de vente.</p><a class="external-map" href="https://www.openstreetmap.org/#map=12/50.594/5.5758" target="_blank" rel="noopener">Ouvrir dans OpenStreetMap</a></div></section>
-<section class="professional section" id="nous-contacter" aria-label="Tiratiti pour les professionnels et vos événements"><article id="revendeurs"><p class="eyebrow">DEVENIR REVENDEUR</p><h2>TIRATITI DANS<br>VOTRE FRIGO</h2><p>Un tiramisu artisanal, préparé en province de Liège, dans une canette qui se remarque. Vous souhaitez le proposer à vos clients ? Parlons-en.</p><a class="pill" href="revendeurs.html#contact">Devenir revendeur</a></article><article id="evenements"><p class="eyebrow">POUR VOS ÉVÉNEMENTS</p><h2>ON S’OCCUPE<br>DU DESSERT ?</h2><p>Un anniversaire, un événement d’entreprise ou une grande tablée ? Parlez-nous de la date, du lieu et du nombre de personnes. On prépare la suite ensemble.</p><a class="pill" href="mailto:info@tiratiti.be?subject=Tiratiti%20pour%20un%20%C3%A9v%C3%A9nement">Parlons de votre événement</a></article></section>
+<section class="professional section" id="nous-contacter" aria-label="Tiratiti pour les professionnels et vos événements">
+  <article id="revendeurs">
+    <p class="eyebrow">POUR LES REVENDEURS</p>
+    <h2>TIRATITI DANS<br>VOTRE FRIGO</h2>
+    <p>Un tiramisu artisanal, préparé en province de Liège, dans une canette qui se remarque. Vous souhaitez le proposer à vos clients&nbsp;? Parlons&#8209;en.</p>
+    <a class="pill" href="revendeurs.html#contact">Devenir revendeur<svg class="icon" aria-hidden="true"><use href="#icon-contact-arrow"/></svg></a>
+  </article>
+  <article id="evenements">
+    <p class="eyebrow">POUR VOS ÉVÉNEMENTS</p>
+    <h2>ON S’OCCUPE<br>DU DESSERT&nbsp;?</h2>
+    <p>Un anniversaire, un événement d’entreprise ou une grande tablée&nbsp;? Parlez-nous de la date, du lieu et du nombre de personnes. On prépare la suite ensemble.</p>
+    <a class="pill" href="mailto:info@tiratiti.be?subject=Tiratiti%20pour%20un%20%C3%A9v%C3%A9nement">Parlons de votre événement<svg class="icon" aria-hidden="true"><use href="#icon-contact-arrow"/></svg></a>
+  </article>
+</section>
 </main>
 <footer class="site-footer">
   <div class="footer-head">
@@ -264,5 +278,5 @@
   <p class="footer-credit">© 2026 TIRATITI · Province de Liège</p>
 </footer>
 <aside class="floating-actions" aria-label="Accès rapides"><a href="#ou-nous-trouver" aria-label="Trouver nos revendeurs"><svg class="icon" aria-hidden="true"><use href="#icon-location"/></svg></a></aside>
-<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=atelier-mobile-16"></script><script src="site-interactions.js?v=menu-16" defer></script><script type="module" src="loading.js?v=sharp-16"></script>
-<script src="heading-scroll.js?v=later-31" defer></script></body></html>
+<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=atelier-mobile-16"></script><script src="site-interactions.js?v=contacts-16" defer></script><script type="module" src="loading.js?v=sharp-16"></script>
+<script src="heading-scroll.js?v=contacts-16" defer></script></body></html>

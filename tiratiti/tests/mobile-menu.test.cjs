@@ -8,17 +8,40 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const script = read('site-interactions.js');
 
 // Use the markup the shared script actually emits for each page.
-function renderMenu(html) {
+function renderMenu(html, {shortcut = null, sections = [], IntersectionObserver} = {}) {
   const menu = { setAttribute() {}, addEventListener() {}, querySelectorAll: () => [] };
   const document = {
     body: { dataset: { home: html.match(/data-home="([^"]+)"/)?.[1] }, append() {} },
     getElementById: id => html.includes('id="' + id + '"') ? {} : null,
-    createElement: () => menu, querySelector: () => null, querySelectorAll: () => [],
+    createElement: () => menu,
+    querySelector: selector => selector === '.floating-actions' ? shortcut : null,
+    querySelectorAll: selector => sections.filter(section => selector.includes(section)),
     addEventListener() {}
   };
-  vm.runInNewContext(script, { document });
+  vm.runInNewContext(script, { document, window: { IntersectionObserver }, IntersectionObserver });
   return menu.innerHTML;
 }
+
+test('the map shortcut stays hidden while either the contact options or the footer is visible', () => {
+  const shortcut = {hidden: false};
+  const sections = ['.professional', '.site-footer'];
+  const observed = new Set();
+  let report;
+  class IntersectionObserver {
+    constructor(callback) { report = callback; }
+    observe(target) { observed.add(target); }
+  }
+  renderMenu(read('index.html'), {shortcut, sections, IntersectionObserver});
+  assert.deepEqual(observed, new Set(sections));
+  const [contact, footer] = sections;
+  report([{target: contact, isIntersecting: true}, {target: footer, isIntersecting: false}]);
+  assert.equal(shortcut.hidden, true);
+  report([{target: footer, isIntersecting: true}]);
+  report([{target: contact, isIntersecting: false}]);
+  assert.equal(shortcut.hidden, true);
+  report([{target: footer, isIntersecting: false}]);
+  assert.equal(shortcut.hidden, false);
+});
 
 for (const [file, home, dealer] of [
   ['index.html', '', 'revendeurs.html#contact'],
