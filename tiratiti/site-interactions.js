@@ -2,6 +2,16 @@
   'use strict';
 
   const home = document.body.dataset.home || '';
+  // The footer has its own full-width link to the stores.
+  const shortcut = document.querySelector('.floating-actions');
+  const footer = document.querySelector('.site-footer');
+  if (shortcut && footer && 'IntersectionObserver' in window) {
+    const visibility = new IntersectionObserver(entries => {
+      shortcut.hidden = entries[entries.length - 1].isIntersecting;
+    });
+    visibility.observe(footer);
+  }
+
   const menu = document.createElement('dialog');
   menu.className = 'mobile-menu';
   menu.id = 'mobile-menu';

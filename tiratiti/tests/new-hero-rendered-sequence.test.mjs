@@ -8,7 +8,7 @@ const flush=async()=>{for(let i=0;i<5;i++)await new Promise(resolve=>setImmediat
 const timeline={rotationFrames:180,turns:2,rotationEnd:.68,openingStart:.70,openingEnd:.96,openingFrameStep:1/360,openingScale:.86,shrinkStart:.62,shrinkEnd:.70};
 const manifestFor=(count=100,extra={})=>({width:800,height:950,frames:Array.from({length:count},(_,i)=>`frame-${i}.webp`),...extra});
 
-function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs=0,fixedScale=false,lockProductSize=false,directScroll=false,pixelDensityLimit,cacheLimit,nativeDecoder,bandwidthMbps=0,transferBytes=42000,cacheResponses=false,swipe=false,onPreload}={}){
+function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs=0,fixedScale=false,lockProductSize=false,directScroll=false,pixelDensityLimit,cacheLimit,nativeDecoder,bandwidthMbps=0,transferBytes=42000,cacheResponses=false,swipe=false,onPreload,onPresent}={}){
   const records=[],pending=new Map(),draws=[],images=[],errors=[],rafs=new Map(),decodes=new Map();
   const compressedCache=new Set();let cacheReads=0;
   let nextRAF=0,maxRAF=0,hidden=false,visibleChanged,documentChanged,resizeChanged,size={width:400,height:500},readyCalls=0,clock=0;
@@ -42,7 +42,7 @@ function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs
       return image;
     }
   };
-  const player=createRenderedSequence({canvas,manifestUrl:'/manifest.json',fixedScale,lockProductSize,directScroll,pixelDensityLimit,cacheLimit,swipe,onPreload,onReady(){readyCalls++;},onError:error=>errors.push(error)},env);
+  const player=createRenderedSequence({canvas,manifestUrl:'/manifest.json',fixedScale,lockProductSize,directScroll,pixelDensityLimit,cacheLimit,swipe,onPreload,onPresent,onReady(){readyCalls++;},onError:error=>errors.push(error)},env);
   player.ready.catch(()=>{});
   const result={player,canvas,records,pending,draws,images,errors,rafs,decodes,
     get maxRAF(){return maxRAF;},get readyCalls(){return readyCalls;},
@@ -94,13 +94,15 @@ test('the mobile preview covers the complete SD journey in a single bounded tran
   }
 });
 
-function swipeFixture(progress){
-  const manifest=manifestFor(9,{
+function swipeManifest(sheetCrops){
+  return manifestFor(9,{
     crops:Array.from({length:9},()=>[0,0,800,950]),
-    swipe:{file:'swipe.webp',revision:'abc',width:600,height:238,
+    swipe:{file:'swipe.webp',revision:'abc',width:600,height:238,crops:sheetCrops,
       tiles:[[0,0,0,200,238],[4,200,0,200,238],[8,400,0,200,238]]}
   });
-  return fixture({manifest,directScroll:true,swipe:true,onPreload:v=>progress.push(v)});
+}
+function swipeFixture(progress,sheetCrops){
+  return fixture({manifest:swipeManifest(sheetCrops),directScroll:true,swipe:true,onPreload:v=>progress.push(v)});
 }
 
 test('a fast swipe draws already available poses in both directions while exact frames are offline',async()=>{
@@ -116,10 +118,84 @@ test('a fast swipe draws already available poses in both directions while exact 
   assert.deepEqual(f.draws.at(-1).args.slice(0,4),[400,0,200,238]);
   f.player.render(3/8);await f.settle();
   assert.deepEqual(f.draws.at(-1).args.slice(0,4),[200,0,200,238]);
+  assert.equal(f.pending.size,0,'No individual downloads chase a rapid swipe');
   await new Promise(resolve=>setTimeout(resolve,200));
   await f.resolve(3);
   assert.equal(f.draws.at(-1).index,3,'On pause the precise image replaces the preview');
   f.player.dispose();assert.ok(f.images.every(i=>i.closed));
+});
+
+test('slow phone swipes request sharp poses while moving and keep a small decoded window',async()=>{
+  const f=swipeFixture([]);await flush();
+  await f.resolve(0);await f.resolve(-1);
+  let time=0;
+  for(const index of [1,2,3,4,5,4,3]){
+    time+=80;await f.time(time,Infinity);
+    f.player.render(index/8);await f.settle();
+    assert.ok(f.pending.size<=2);
+    if(f.draws.at(-1).index!==index)await f.resolve(index);
+    assert.equal(f.draws.at(-1).index,index,'A precise gesture should not have to stop for a sharp frame');
+    assert.ok(f.images.filter(image=>image.index>=0&&!image.closed).length<=3);
+  }
+  f.player.dispose();
+});
+
+test('a gesture outrunning the connection reuses the sheet instead of cancelling a WebP on every step',async()=>{
+  const f=fixture({manifest:swipeManifest(),directScroll:true,swipe:true,
+    bandwidthMbps:5,transferBytes:158000});
+  await flush();await f.time(700,50);
+  for(let index=1;index<=8;index++){
+    f.player.render(index/8);await f.time(700+index*80,50);
+  }
+  assert.equal(f.draws.at(-1).index,-1);
+  assert.equal(f.draws.at(-1).args[0],400,'The preview shows the end of the swipe');
+  const wasted=f.records.filter(record=>record.aborted).reduce((sum,record)=>sum+record.received,0);
+  assert.ok(wasted<158000,'Aborted transfers consumed '+Math.round(wasted/1000)+' kB');
+  f.player.dispose();
+});
+
+test('a nearby sharp frame stays visible instead of switching to a blurry tile one pose ahead',async()=>{
+  const f=swipeFixture([]);await flush();
+  await f.resolve(0);f.player.render(3/8);await f.resolve(3);await f.resolve(-1);
+  await f.time(80,Infinity);
+  f.player.render(4/8);await f.settle();
+  assert.equal(f.draws.at(-1).index,3);
+  await f.resolve(4);
+  assert.equal(f.draws.at(-1).index,4);
+  f.player.dispose();
+});
+
+test('the preview uses its own crop in HD coordinates without shifting the exact image',async()=>{
+  const f=swipeFixture([],{4:[11,12.5,695,844]});await flush();
+  await f.resolve(0);await f.resolve(-1);
+  const [x,y,width,height]=f.draws.at(-1).args;
+  f.player.render(5/8);await f.settle();
+  const preview=f.draws.at(-1);
+  assert.equal(preview.index,-1);
+  assert.deepEqual(preview.args.slice(4),[x+11*width/800,y+12.5*height/950,695*width/800,844*height/950]);
+  await f.time(100,Infinity);
+  f.player.render(4/8);await f.settle();await f.resolve(4);
+  assert.deepEqual(f.draws.at(-1).args,[x,y,width,height]);
+  f.player.dispose();
+});
+
+test('only the direct hero shares its original WebP and manifest with the still-image layer',async()=>{
+  const manifest=swipeManifest(),presentations=[];
+  const onPresent=(...args)=>presentations.push(args);
+  const f=fixture({manifest,directScroll:true,lockProductSize:true,swipe:true,onPresent});
+  await flush();await f.resolve(0);await f.resolve(-1);
+  f.player.render(5/8);await f.settle();
+  assert.equal(presentations.at(-1)[0],4);
+  assert.equal(presentations.at(-1)[1]?.blob,null,'Tiles cannot serve as full-size images');
+  await f.time(80,Infinity);f.player.render(4/8);await f.settle();await f.resolve(4);
+  const [index,source]=presentations.at(-1);
+  assert.equal(index,4);
+  assert.equal(source.blob.index,4);
+  assert.equal(source.dimensions,manifest);
+  f.player.dispose();
+  const other=fixture({manifest,onPresent});await flush();await other.resolve(0);
+  assert.deepEqual(presentations.at(-1),[0]);
+  other.player.dispose();
 });
 
 test('a broken preview releases the intro and falls back to individual frames',async()=>{
