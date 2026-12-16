@@ -140,7 +140,17 @@ function paintHero(){
 }
 function readSections(){
   if(userPaused&&!reduce.matches)return [];
-  return [...activeElements].map(el=>({el,r:(el.classList.contains('craft-card')?el.parentElement:el).getBoundingClientRect()}));
+  return [...activeElements].map(el=>{
+    const card=el.classList.contains('craft-card');
+    const r=(card?el.parentElement:el).getBoundingClientRect();
+    // Measure stacked items relative to their first sibling. Unlike a transformed
+    // bounding box, offsetTop stays fixed while the photo tilts or a row slides.
+    const photoTop=card&&measuredWidth<=760
+      ? r.top+el.offsetTop-el.parentElement.children[0].offsetTop : null;
+    const rowTops=compact&&el.hasAttribute('data-ingredient-scroll')
+      ? [...el.children].map(row=>r.top+row.offsetTop-el.children[0].offsetTop) : null;
+    return {el,r,photoTop,rowTops};
+  });
 }
 function paintSections(positions){
   if(userPaused&&!reduce.matches)return;
@@ -152,16 +162,14 @@ function paintSections(positions){
   for(const el of pendingReveals)el.classList.add('is-visible');
   pendingReveals.clear();
   // Batch DOM reads before transforms. No perpetual decorative animation.
-  for(const {el,r} of positions){
+  for(const {el,r,photoTop,rowTops} of positions){
     if(el.hasAttribute('data-ingredient-scroll')){
-      // Stagger each row along the same reversible scroll timeline.
-      // Measure the stationary list so row transforms cannot feed back into it.
+      // On touch screens use the available right margin to avoid horizontal overflow.
       const progress=(height*.92-r.top)/(height*.65);
-      // A horizontal offset can extend past the phone viewport and trigger auto-scaling.
-      const distance=compact?0:80;
+      const distance=compact?Math.max(0,Math.min(16,measuredWidth*.04,measuredWidth-r.right)):80;
       [...el.children].forEach((row,index)=>{
         if(reduce.matches){row.style.removeProperty('transform');row.style.removeProperty('opacity');return;}
-        const arrival=ease(clamp((progress-index*.16)/.55));
+        const arrival=ease(clamp(rowTops ? (height*.92-rowTops[index])/(height*.32) : (progress-index*.16)/.55));
         row.style.transform='translate3d('+((1-arrival)*distance).toFixed(2)+'px,'+((1-arrival)*12).toFixed(2)+'px,0)';
         row.style.opacity=String(.2+.8*arrival);
       });
@@ -170,7 +178,7 @@ function paintSections(positions){
     if(el.classList.contains('craft-card')){
       const index=[...el.parentElement.children].indexOf(el);
       const progress=(height*.92-r.top)/(height*.65);
-      const reveal=reduce.matches?1:ease(clamp((progress-index*.25)/.32));
+      const reveal=reduce.matches?1:ease(clamp(photoTop!==null ? (height*.93-photoTop)/(height*.31) : (progress-index*.25)/.32));
       el.style.setProperty('--photo-opacity',reveal.toFixed(4));
       el.style.setProperty('--photo-offset',((1-reveal)*24).toFixed(2)+'px');
     }
