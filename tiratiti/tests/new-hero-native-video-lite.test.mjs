@@ -38,7 +38,7 @@ function liteManifest({hdSize=10}={}){
 }
 const without=(manifest,key)=>{delete manifest[key];return manifest;};
 
-function fixture({manifest=liteManifest(),supportGate,supported=()=>true,status=()=>200,emit,defer,broken={},isOffline,onOnline,lockProductSize=true,hidden=false,clock=1000,tracing=true}={}){
+function fixture({manifest=liteManifest(),supportGate,supported=()=>true,status=()=>200,emit,defer,broken={},isOffline,onOnline,onPreload,lockProductSize=true,hidden=false,clock=1000,tracing=true}={}){
   const {video,proxy}=manifest;
   const requests=[],draws=[],frames=[],decoders=[],errors=[],presents=[],traces=[],probes=[],doubleCloses=[],raf=new Map(),timers=new Map();
   const emitting={hd:true,lite:true,...emit},deferred={hd:false,lite:false,...defer};
@@ -136,7 +136,7 @@ function fixture({manifest=liteManifest(),supportGate,supported=()=>true,status=
       },cancel:()=>Promise.resolve()};}}};
     },
   };
-  const player=createNativeVideoSequence({canvas,manifestUrl:'/manifest.json',lockProductSize,directScroll:true,
+  const player=createNativeVideoSequence({canvas,manifestUrl:'/manifest.json',lockProductSize,directScroll:true,onPreload,
     onReady(){readyCount++;},onError:error=>errors.push(error),trace:tracing?(...args)=>traces.push(args):undefined},environment);
   player.ready.catch(()=>{});
   const f={
@@ -773,6 +773,35 @@ async function fetchHd(f,indices,partial=Infinity){
   await f.seek(0);await f.advance(200);assert.deepEqual([f.last.index,f.last.layer],[0,'hd']);
 }
 
+test('a fast swipe follows the finger without decoding cached HD until the gesture settles',async()=>{
+  const f=fixture();await f.start();
+  await fetchHd(f,[1,2,3,4,5,6,7,8,9,10,11,12,13]);
+  await f.move(1);
+  const decoded=f.decoders[0].inputs.length;
+  for(const index of [6,11,16,15,10]){
+    await f.move(index,16);
+    assert.deepEqual([f.last.index,f.last.layer],[index,'lite']);
+  }
+  assert.equal(f.decoders[0].inputs.length,decoded);
+  await f.advance(140);
+  assert.deepEqual([f.last.index,f.last.layer],[10,'hd']);
+  await f.end();
+});
+
+test('a late HD decode lets the light stream catch up and avoids quality jumps until the next pause',async()=>{
+  const f=fixture();await f.start();await fetchHd(f,[1,2,3]);
+  f.setEmit('hd',false);await f.move(1);
+  await f.move(2,25);
+  f.setEmit('hd',true);await f.step('hd');
+  assert.deepEqual([f.last.index,f.last.layer],[2,'lite']);
+  for(let index=3;index<=8;index++){
+    await f.move(index);assert.deepEqual([f.last.index,f.last.layer],[index,'lite']);
+  }
+  await f.advance(140);assert.deepEqual([f.last.index,f.last.layer],[8,'hd']);
+  await f.move(9);assert.deepEqual([f.last.index,f.last.layer],[9,'hd']);
+  await f.end();
+});
+
 test('F1.5: the need grows with the speed : fifty covered poses at 200 poses per second, and a third to keep HD',async()=>{
   for(const [bytes,expected] of [[10,'lite'],[20,'hd']]){
     const f=fixture();await f.start();
@@ -1129,6 +1158,41 @@ test('F1.9: a light image kept after the light stream is dropped can still be re
 });
 
 // ---- 10. Demarrage anticipe ----
+
+test('preload counts distinct light bytes even out of order and across retries, before the first frame',async()=>{
+  const check=gate(),ratios=[];
+  const f=fixture({supportGate:check.wait,onPreload:ratio=>ratios.push(ratio)});
+  await f.flush();
+  const [second]=f.flying('lite',1);
+  await f.feed(second,24);await f.load('hd',0);await f.load('lite',0);
+  assert.deepEqual(ratios,[0,24/480,72/480]);
+  await f.drop(second);await f.loadAll('lite');await f.advance(250);
+  const [retry]=f.flying('lite',1);
+  await f.feed(retry,24);
+  assert.deepEqual(ratios,[0,.05,.15,.25,.35,.45,.55,.65,.75,.85,.95]);
+  await f.feed(retry);
+  assert.equal(ratios.at(-1),1);assert.equal(f.readyCount,0);
+  check.open();await f.flush();
+  assert.equal(f.readyCount,1);
+  f.decoders[1].crash();await f.flush();
+  assert.equal(ratios.length,12,'Losing a fully loaded light layer never repeats completion');
+  await f.end();
+});
+
+test('preload completes without waiting for HD when there is no usable light stream',async()=>{
+  for(const options of [
+    {manifest:without(liteManifest(),'proxy')},
+    {status:request=>request.kind==='lite'?404:200},
+    {supported:config=>config.codedWidth!==480},
+  ]){
+    const ratios=[],f=fixture({...options,onPreload:ratio=>ratios.push(ratio)});
+    await f.flush();
+    assert.equal(ratios.at(-1),1);assert.equal(f.readyCount,0);
+    await f.load('hd',0);assert.equal(f.readyCount,1);
+    assert.deepEqual(ratios.filter(ratio=>ratio===1),[1]);
+    await f.end();
+  }
+});
 
 test('F1.10: the network starts before the codec check ends ; nothing is decoded or drawn until then',async()=>{
   const check=gate(),f=fixture({supportGate:check.wait});await f.flush();

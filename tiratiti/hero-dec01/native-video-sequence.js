@@ -3,7 +3,7 @@ import {createSequenceTimeline} from './sequence-timeline.js?v=delivery-dec03';
 import {placeProductFrame} from './sequence-framing.js?v=delivery-dec03';
 
 // Indexed Annex B AVC. Premultiplied RGB is on the left and alpha on the right.
-export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onError=()=>{},onLayout=()=>{},fixedScale=false,referenceElement,lockProductSize=false,productPoster,pixelDensityLimit=1.5,directScroll=false,largerPortrait=false,onProductLayout,onPresent,trace},environment={}){
+export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onError=()=>{},onLayout=()=>{},fixedScale=false,referenceElement,lockProductSize=false,productPoster,pixelDensityLimit=1.5,directScroll=false,largerPortrait=false,onProductLayout,onPresent,onPreload,trace},environment={}){
   const view=canvas.ownerDocument?.defaultView||globalThis,doc=canvas.ownerDocument;
   const fetchFile=environment.fetch||view.fetch.bind(view);
   const manifestURL=new URL(manifestUrl,environment.baseURL||doc?.baseURI||view.location?.href);
@@ -27,7 +27,15 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
   // F1 (30/11) : flux leger (toutes les poses, petites) charge en premier, HD a l'arret et en mouvement lent. proxy = manifeste
   // du flux (octets ranges a la suite de la HD dans le meme tampon), liteLayer = son decodeur, liteOff = abandonne sans casser la video.
   let proxy=null,liteLayer=null,liteOff=false,hdPreferred=true,liteStart=0,liteMbps=0;
+  let preloadRatio=-1;
+  function reportPreload(ratio){
+    if(!onPreload||disposed||failed||ratio<=preloadRatio)return;
+    preloadRatio=ratio;
+    onPreload(ratio);
+  }
   const liteJobs=new Map();const LITE_KEY=10000,LITE_JOBS=2,HD_FAST=90;
+  const FRAME_MS=1000/60,SWIPE_POSES_PER_SECOND=240,STILL_MS=120;
+  let lastSwipeTime=-Infinity,hdDecodeLate=false;
   // Apres un mouvement, plus rien ne reveille pump() : il faut pourtant, doigt arrete, demander la HD et remplacer l'image legere.
   let settleTimer=null;
   function armSettle(){
@@ -172,6 +180,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
   function output(frame){
     const current=batch,index=current?.stamps.get(frame.timestamp);
     if(index!==undefined)trace?.('decode:output',index,frame.timestamp);
+    if(current?.started!==undefined&&index===current.index&&now()-current.started>FRAME_MS)hdDecodeLate=true;
     const tracked=(current?.lite?liteLayer.incremental:incrementalDecode)&&current&&index!==undefined;
     if(tracked)current.stamps.delete(frame.timestamp);
     try{
@@ -234,6 +243,11 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     buffer.set(bytes,start);received.push([start,end]);received.sort((a,b)=>a[0]-b[0]);
     const merged=[];for(const range of received){const previous=merged.at(-1);if(previous&&range[0]<=previous[1])previous[1]=Math.max(previous[1],range[1]);else merged.push([...range]);}received=merged;
     if(contains(0,video.bytes))streamCompleted=true;
+    if(onPreload&&proxy&&!liteOff&&end>video.bytes){
+      // Only count the light portion of merged ranges, including out-of-order parts and overlapping retries.
+      const loaded=received.reduce((sum,[from,to])=>sum+Math.max(0,to-Math.max(from,video.bytes)),0);
+      reportPreload(loaded/proxy.bytes);
+    }
     pump();
   }
   function group(index){return groups[index];}
@@ -361,6 +375,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     if(batch?.lite){batch=null;cancelDecodeWatchdog();} // ne coupe pas le chien de garde d'un lot HD en vol
     if(pending?.lite){close(pending.frame);pending=null;}
     if(liteLayer&&liteLayer.dec.state!=='closed')liteLayer.dec.close();
+    reportPreload(1);
     if(canWork())pump();
   }
   // M2/M11/M12 : meme politique de reprise pour un fragment HD ou leger ; `fatal` decide ce que vaut l'echec definitif.
@@ -409,9 +424,13 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
   // evitent d'alterner image nette et image douce a chaque groupe de poses.
   function updateHdPreference(index){
     if(!liteActive()){hdPreferred=true;return;}
-    const moving=now()-lastMotionTime<120;
-    if(!moving){hdPreferred=true;return;}
+    const time=now();
+    if(time-lastMotionTime>=STILL_MS){hdDecodeLate=false;hdPreferred=true;return;}
     const speed=Math.abs(velocity)*1000,need=Math.max(12,Math.min(60,Math.round(speed*.25)));
+    // At four poses per 60 Hz refresh, allow a brief reversal without switching quality.
+    // If HD missed a refresh, wait for a pause before trying it again, even on a warm cache.
+    if(compact&&directScroll&&speed>=SWIPE_POSES_PER_SECOND)lastSwipeTime=lastMotionTime;
+    if(hdDecodeLate||time-lastSwipeTime<STILL_MS){hdPreferred=false;return;}
     const ahead=hdCoverage(index,travelDirection(),60);
     if(ahead>=need)hdPreferred=true;else if(ahead<Math.max(3,need/3))hdPreferred=false;
   }
@@ -640,6 +659,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     if(layer==='lite'){submitLite(candidate);return;}
     const section=sections[candidate.index];
     const current=batch={epoch,index:candidate.index,gop:candidate.first,stamps:new Map()};
+    if(compact&&directScroll&&settled&&lite&&now()-lastMotionTime<STILL_MS)current.started=now();
     const first=incrementalDecode&&configuredSection===section&&decoderGop===candidate.first&&decoderCursor<candidate.index?decoderCursor+1:candidate.first;
     const finish=()=>{if(batch===current)batch=null;if(canWork())pump();};
     const flush=()=>Promise.resolve(decoder.flush()).then(finish).catch(error=>{if(!disposed&&!failed)fail(error);});
@@ -840,6 +860,8 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
       onLayout(lockProductSize&&manifest.framing?.productLock?null:manifest.layout);if(disposed)return;resize();
       // F1 : le reseau part avant la verification du codec (environ 0,17 s gagnees) ; rien n'est decode avant configure().
       buffer=new Uint8Array(video.bytes+(proxy?proxy.bytes:0));versioned=typeof manifest.revision==='string'&&manifest.revision.length>0;
+      reportPreload(proxy&&partsByFrame?0:1);
+      if(disposed)return;
       if(partsByFrame&&canWork())requestParts(group(pose.index));
       const support=environment.isConfigSupported||(view.VideoDecoder?.isConfigSupported?.bind(view.VideoDecoder));
       if(!support)throw structuralError('Décodage vidéo natif indisponible.');

@@ -100,7 +100,15 @@
     expire();
     // A fresh visit gets a direct choice; existing decisions are never reset.
     // Legal pages stay readable when opened before making a choice.
-    if(!choice && !document.body.classList.contains('legal-page'))open();
+    if(!choice && !document.body.classList.contains('legal-page')){
+      const intro = document.getElementById('brand-intro');
+      if (intro && !intro.hidden) {
+        banner.hidden = true;
+        document.addEventListener('tiratiti-intro-end', () => {
+          if (!choice && !dialog.open) open();
+        }, {once:true});
+      } else open();
+    }
   }
   if(document.readyState === 'loading')document.addEventListener('DOMContentLoaded',mount,{once:true});else mount();
 })();
