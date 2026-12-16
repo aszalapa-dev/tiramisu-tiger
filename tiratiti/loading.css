@@ -160,7 +160,7 @@
   z-index: 10000;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at 50% 45%, #922a24, #741820 78%);
+  background: var(--chocolate);
   color: #fffaf0;
   touch-action: pan-y pinch-zoom;
   transition: opacity 230ms ease;

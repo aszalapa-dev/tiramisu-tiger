@@ -100,3 +100,17 @@ test('both backends failing reports one actionable error and stops retrying',asy
  assert.equal(f.errors,1);assert.equal(f.calls.length,3);await assert.rejects(f.player.ready,/images/);
 });
 
+
+test('only the active player forwards the source of a full resolution still',async()=>{
+ const events=[],f=fixture(true,{onPresent:(index,source)=>events.push([index,source])});
+ await flush();
+ const first=f.calls[0].options;
+ first.onError(Object.assign(new Error('unsupported'),{structural:true}));
+ await flush();
+ first.onPresent(30);
+ const source={dimensions:{},blob:{}};
+ f.calls[1].options.onPresent(52,source);
+ f.player.dispose();
+ f.calls[1].options.onPresent(56,source);
+ assert.deepEqual(events,[[52,source]]);
+});

@@ -419,6 +419,25 @@ test('F1.2: during a motion, HD asks for nothing new while the light stream is l
   await f.end();
 });
 
+test('a stalled light stream allows one HD transfer at a time until the first light byte arrives',async()=>{
+  const f=fixture({clock:0,tracing:false});await f.flush();await f.load('hd',0);
+  await f.advance(1950);await f.move(3,10);await f.move(6,16);
+  assert.deepEqual(names(f.of('hd')),['part-0'],'The light stream gets the first two seconds');
+  await f.move(9,24);
+  assert.deepEqual(names(f.flying('hd')),['part-1']);
+  await f.move(18,16);await f.move(27,16);
+  assert.deepEqual(names(f.of('hd')),['part-0','part-1'],'The swipe does not cancel or duplicate the transfer');
+  await f.load('hd',1);
+  assert.deepEqual(names(f.flying('hd')),['part-4'],'Only the latest target, no speculative requests');
+  await f.load('hd',4);
+  assert.deepEqual([f.last.index,f.last.layer],[27,'hd']);
+  await f.move(36,16);await f.feed(f.flying('lite',1)[0],1);
+  await f.move(45,16);await f.load('hd',6);await f.move(54,16);
+  assert.deepEqual(names(f.of('hd')),['part-0','part-1','part-4','part-6'],'A byte from either light request restores normal priorities');
+  assert.equal(f.flying('lite').length,2);
+  await f.end();
+});
+
 test('F1.2: after a jump, the HD fragment already in flight is finished before the one of the new pose is requested',async()=>{
   const f=fixture();await f.flush();await f.seek(50);await f.advance(500);
   assert.deepEqual(names(f.of('hd')),['part-0']);assert.equal(f.of('hd')[0].aborted,false);
@@ -565,13 +584,13 @@ test('F1.4: 120 ms after the last pose, the next received bytes replace the ligh
   await f.end();
 });
 
-test('F1.4: HD received during the motion replaces the light image 140 ms after the last pose, without any other event',async()=>{
+test('F1.4: HD received during the motion replaces the light image at the 120 ms pause, without any other event',async()=>{
   const f=fixture();await f.start();await f.sweep(0,8);
   await f.load('hd',1);
   assert.deepEqual([f.last.index,f.last.layer],[8,'lite'],'Four covered poses are not enough during the motion');
-  assert.deepEqual([...f.timers.values()].map(timer=>timer.delay),[140],'A single settle timer, armed again by each pose');
+  assert.equal(f.timers.size,1,'A single settle timer, armed again by each pose');
   const before=f.draws.length;
-  await f.advance(139);assert.equal(f.draws.length,before);
+  await f.advance(119);assert.equal(f.draws.length,before);
   await f.advance(1);
   assert.deepEqual([f.last.index,f.last.layer,f.layer,f.draws.length],[8,'hd','hd',before+1]);
   assert.equal(f.timers.size,0);
@@ -582,23 +601,31 @@ test('F1.4: HD received during the motion replaces the light image 140 ms after 
 test('F1.4: the settle timer follows the last pose, not the first one',async()=>{
   const f=fixture();await f.start();await f.sweep(0,8);await f.load('hd',1);
   for(const pose of [9,10,11]){await f.move(pose,100);assert.equal(f.timers.size,1);assert.deepEqual([f.last.index,f.last.layer],[pose,'lite']);}
-  await f.advance(139);assert.equal(f.last.layer,'lite');
+  await f.advance(119);assert.equal(f.last.layer,'lite');
   await f.advance(1);assert.deepEqual([f.last.index,f.last.layer],[11,'hd']);
+  await f.end();
+});
+
+test('a fractional input timestamp cannot strand a light frame at the settle deadline',async()=>{
+  const f=fixture({clock:1000.1});await f.start();await f.seek(8);await f.load('hd',1);
+  assert.deepEqual([f.last.index,f.last.layer],[8,'lite']);
+  await f.advance(120);
+  assert.deepEqual([f.last.index,f.last.layer],[8,'hd']);
   await f.end();
 });
 
 test('F1.4: a small movement inside one pose does not delay the sharp image',async()=>{
   const f=fixture();await f.start();await f.sweep(0,8);await f.load('hd',1);
-  for(let i=0;i<5;i++){await f.advance(27);f.player.render((8+.05*i)/LAST);await f.flush();}
+  for(let i=0;i<5;i++){await f.advance(23);f.player.render((8+.05*i)/LAST);await f.flush();}
   assert.equal(f.last.layer,'lite');
-  await f.advance(5);assert.deepEqual([f.last.index,f.last.layer],[8,'hd'],'140 ms after the pose, whatever the finger does inside it');
+  await f.advance(5);assert.deepEqual([f.last.index,f.last.layer],[8,'hd'],'120 ms after the pose, whatever the finger does inside it');
   await f.end();
 });
 
 test('F1.4: after a fast gesture stopped short, the settle timer asks for the HD of the pose',async()=>{
   const f=fixture();await f.start({hd:[1,2]});await f.sweep(0,60,{elapsed:16,step:2});
   assert.deepEqual([f.last.index,f.last.layer],[60,'lite']);assert.equal(f.flying('hd').length,0,'Too fast to ask for HD');
-  await f.advance(140);
+  await f.advance(120);
   assert.deepEqual(names(f.flying('hd')),['part-10','part-11']);
   await f.load('hd',10);assert.deepEqual([f.last.index,f.last.layer,f.layer],[60,'hd','hd']);
   await f.end();
@@ -773,18 +800,26 @@ async function fetchHd(f,indices,partial=Infinity){
   await f.seek(0);await f.advance(200);assert.deepEqual([f.last.index,f.last.layer],[0,'hd']);
 }
 
-test('a fast swipe follows the finger without decoding cached HD until the gesture settles',async()=>{
+test('a fast swipe keeps HD in both directions when the stream and decoder keep up',async()=>{
   const f=fixture();await f.start();
   await fetchHd(f,[1,2,3,4,5,6,7,8,9,10,11,12,13]);
   await f.move(1);
-  const decoded=f.decoders[0].inputs.length;
+  const decoded=f.decoders[1].inputs.length;
   for(const index of [6,11,16,15,10]){
     await f.move(index,16);
-    assert.deepEqual([f.last.index,f.last.layer],[index,'lite']);
+    assert.deepEqual([f.last.index,f.last.layer],[index,'hd']);
   }
-  assert.equal(f.decoders[0].inputs.length,decoded);
-  await f.advance(140);
-  assert.deepEqual([f.last.index,f.last.layer],[10,'hd']);
+  assert.equal(f.decoders[1].inputs.length,decoded);
+  await f.end();
+});
+
+test('a 25 ms decode that finishes before the next finger target keeps HD at a 30 Hz input cadence',async()=>{
+  const f=fixture();await f.start({hd:[1,2]});
+  f.setEmit('hd',false);await f.move(1);
+  await f.advance(25);await f.step('hd');
+  assert.deepEqual([f.last.index,f.last.layer],[1,'hd']);
+  f.setEmit('hd',true);await f.move(2,8);
+  assert.deepEqual([f.last.index,f.last.layer],[2,'hd']);
   await f.end();
 });
 
@@ -797,7 +832,7 @@ test('a late HD decode lets the light stream catch up and avoids quality jumps u
   for(let index=3;index<=8;index++){
     await f.move(index);assert.deepEqual([f.last.index,f.last.layer],[index,'lite']);
   }
-  await f.advance(140);assert.deepEqual([f.last.index,f.last.layer],[8,'hd']);
+  await f.advance(120);assert.deepEqual([f.last.index,f.last.layer],[8,'hd']);
   await f.move(9);assert.deepEqual([f.last.index,f.last.layer],[9,'hd']);
   await f.end();
 });

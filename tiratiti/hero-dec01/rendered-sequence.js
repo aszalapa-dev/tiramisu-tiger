@@ -23,16 +23,15 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
   if(!context)throw new Error('Le navigateur ne peut pas afficher cette animation.');
   const manifestController=new AbortController();
   const blobs=new Map(),bitmaps=new Map(),fetches=new Map(),decodes=new Map(),failedFrames=new Set();
-  let frames=[],crops=null,framing=null,posterSource=null,timeline,pose,progress=0,direction=1,width=1,height=1,versioned=false,bitmapResizeSupported=true;
+  let dimensions,frames=[],crops=null,framing=null,posterSource=null,timeline,pose,progress=0,direction=1,width=1,height=1,versioned=false,bitmapResizeSupported=true;
   let fetchWanted=[],decodeWanted=[],visible=true,disposed=false,failed=false,settled=false;
   let uprightTurn=false,trackingGesture=false,slowTransfers=false;
   let frame=null,painted=-1,pendingPaint=-1,blobCandidate=-1,paintedKey='',lastCoordinate=null,lastRelativeScale=1,needsRestore=false,motionEpoch=0,fetchOrder=0,resolveReady,rejectReady;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});ready.catch(()=>{});
 
 
-  // One transparent sheet covers the whole swipe on phones without AVC.
-  // An individual, sharp Blender frame replaces it once the finger stops.
-  let sheet=null,sheetLoading=false,paintedTile=null,stillTimer=null;
+  // The transparent sheet covers fast swipes when individual WebPs lag.
+  let sheet=null,sheetLoading=false,paintedTile=null,stillTimer=null,lastStep=null,sharpStepMs=32;
   async function loadSheet(info){
     sheetLoading=true;
     onPreload?.(0);
@@ -62,7 +61,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
       if(image.width&&image.height&&(image.width!==info.width||image.height!==info.height)){
         release(image);throw new Error('Format d’aperçu incorrect');
       }
-      sheet={image,tiles:info.tiles};
+      sheet={image,tiles:info.tiles,crops:info.crops};
     }catch(error){
       if(!disposed&&!failed)trace?.('webp:preview-off',error.message);
     }finally{
@@ -93,7 +92,6 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
   function cancelPaint(){if(frame!==null){cancel(frame);frame=null;}}
   function requestPaint(){if(canShow()&&(bitmaps.size||sheet)&&frame===null)frame=schedule(()=>{frame=null;paint();});}
   function placement(index, relativeScale=1){
-    const dimensions={width,height,framing,frames};
     const locked=lockProductSize&&placeProductFrame(dimensions,canvas.width,canvas.height,index,compact,{largerPortrait});
     if(locked)return locked;
     const scale=fitSequenceFrame(dimensions,canvas.width,canvas.height,progress,index)*relativeScale;
@@ -116,7 +114,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
   function drawBitmap(bitmap,relativeScale,index,tile){
     const rect=placement(index,relativeScale);
     context.clearRect(0,0,canvas.width,canvas.height);
-    const crop=crops?.[index];
+    const crop=(tile?sheet.crops?.[index]:null)??crops?.[index];
     if(crop){
       const [x,y,w,h]=crop,scaleX=rect.width/width,scaleY=rect.height/height;
       const dest=[rect.x+x*scaleX,rect.y+y*scaleY,w*scaleX,h*scaleY];
@@ -153,7 +151,9 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
       if(delta<distance||delta===distance&&index===pose.index){nearest=index;distance=delta;coordinate=candidate;}
     }
     let tile=null;
-    if(sheet&&distance>0){
+    // Keep a sharp neighbour one pose away instead of briefly flashing a
+    // low-resolution tile. Larger gaps still follow the finger immediately.
+    if(sheet&&distance>1){
       // A preview must never overshoot the finger or step behind the previous paint.
       for(const entry of sheet.tiles){
         const index=entry[0],delta=Math.abs(index-pose.index);
@@ -170,7 +170,8 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     paintedTile=tile;
     if(canvas.dataset)canvas.dataset.frame=String(nearest+1);
     painted=nearest;paintedKey=key;lastCoordinate=coordinate;lastRelativeScale=relativeScale;pendingPaint=-1;needsRestore=false;
-    onPresent?.(nearest);
+    if(lockProductSize&&directScroll)onPresent?.(nearest,{blob:tile?null:blobs.get(nearest),dimensions});
+    else onPresent?.(nearest);
     if(!settled){settled=true;resolveReady({frameCount:frames.length,width,height});onReady({preloading:sheetLoading});}
     pumpDecode();pumpFetch();
   }
@@ -221,7 +222,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     }
   }
   function fetchLimit(){
-    if(!settled||trackingGesture&&slowTransfers)return 2;
+    if(sheet||!settled||trackingGesture&&slowTransfers)return 2;
     if(!compact||trackingGesture)return 4;
     return lockProductSize?3:2;
   }
@@ -244,6 +245,9 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
             // If each WebP stalls for half a second, keep just one protected
             // transfer and the finger target. Ignore near-instant cache hits.
             const elapsed=now()-job.started;
+            // A transfer taking longer than the three-pose window would be
+            // cancelled on every step. Let the sheet cover that speed.
+            if((sheet||sheetLoading)&&elapsed>12)sharpStepMs=Math.max(32,Math.min(120,elapsed/3));
             if(elapsed>500)slowTransfers=true;
             else if(elapsed>12&&elapsed<180)slowTransfers=false;
           }
@@ -262,13 +266,21 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     const step=pose.index-(previous?.index??pose.index);
     if(sheet||(sheetLoading&&!step)){
       clearTimeout(stillTimer);
-      for(const index of fetches.keys())if(index!==pose.index)abortFetch(index);
+      const moving=settled&&step!==0,stamp=now();
+      const precise=moving&&Math.abs(step)===1&&(lastStep===null||stamp-lastStep>=sharpStepMs);
+      if(moving)lastStep=stamp;
+      // One sharp pose and one neighbour during a measured swipe. Let an
+      // in-flight neighbour finish without competing with a third request.
+      const next=pose.index+step;
       capacity=3;
       decodeWanted=[pose.index];
+      if(precise&&!slowTransfers&&next>=0&&next<frames.length)decodeWanted.push(next);
+      for(const index of fetches.keys()){
+        if(!decodeWanted.includes(index)&&!(precise&&index===previous.index))abortFetch(index);
+      }
       trim(bitmaps,capacity,decodeWanted,true);
-      const moving=settled&&step!==0;
-      fetchWanted=moving?[]:[pose.index];
-      if(moving)stillTimer=setTimeout(()=>{
+      fetchWanted=moving&&!precise?[]:decodeWanted;
+      if(moving&&!precise)stillTimer=setTimeout(()=>{
         if(!canShow())return;
         fetchWanted=[pose.index];pumpFetch();
       },120);
@@ -379,6 +391,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     .then(manifest=>{
       if(disposed)return;
       if(!Number.isFinite(manifest.width)||manifest.width<=0||!Number.isFinite(manifest.height)||manifest.height<=0||!Array.isArray(manifest.frames)||!manifest.frames.length||manifest.frames.some(frame=>typeof frame!=='string'||!frame))throw new Error('Le manifeste de la séquence est invalide.');
+      dimensions=manifest;
       width=manifest.width;height=manifest.height;framing=manifest.framing||null;timeline=createSequenceTimeline(manifest);
       uprightTurn=framing?.productLock?.uprightTurn===true;
       if(manifest.poster?.width>0&&manifest.poster?.height>0&&manifest.poster?.framing?.productLock?.frames?.[0])
