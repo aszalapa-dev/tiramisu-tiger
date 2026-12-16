@@ -162,13 +162,7 @@ footer{padding:45px 2.2% 22px;background:var(--deep-brown);color:var(--gold)}
   .header .wordmark { max-width: 100%; justify-self: center; }
 }
 
-/* Keep the cocoa texture behind both the poster and the scroll animation. */
-.scene {
-  background: var(--chocolate) url('assets/photos/fond-cacao.webp') center / cover no-repeat;
-}
-@media (max-aspect-ratio: 4/5) {
-  .scene { background-image: url('assets/photos/fond-cacao-portrait.webp'); }
-}
+/* Hero: plain chocolate background. */
 .scene:before,.scene:after{content:none}
 
 /* Finalisation: content and photo slots. */
