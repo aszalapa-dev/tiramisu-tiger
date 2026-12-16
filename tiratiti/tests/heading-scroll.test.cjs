@@ -24,11 +24,12 @@ function page({reduced=false}={}){
     {id:'near',top:500,text:'LE BON TIRAMISU'},
     {id:'far',top:3000,text:'AUTRE\nTITRE'},
     {id:'above',top:-1000,text:'DÉJÀ PASSÉ'},
-    {id:'hero',top:0,text:'HÉROS',excluded:true}
+    {id:'hero',top:0,text:'HÉROS',ancestor:'.journey'},
+    {id:'contact',top:800,text:'ON S’OCCUPE DU DESSERT ?',ancestor:'.professional'}
   ].map(data=>{
     const heading=Object.assign(element('h2'),data,{innerText:data.text});
     heading.setAttribute('data-reveal','');
-    heading.closest=()=>heading.excluded?{}:null;
+    heading.closest=selectors=>selectors.split(/,\s*/).includes(heading.ancestor)?{}:null;
     heading.getBoundingClientRect=()=>{operations.push({type:'read',id:heading.id});return {top:heading.top,bottom:heading.top+80,height:80};};
     heading.textNode={textContent:data.text,replaceWith(fragment){heading.children=fragment.children;}};
     Object.defineProperty(heading,'words',{get(){return this.children.filter(child=>child.className==='heading-word');}});
@@ -92,6 +93,7 @@ test('word reveals stay reversible and preserve the heading text and accessible 
   assert.ok(heading.words.every(word=>word.attributes.get('aria-hidden')==='true'));
   assert.equal(p.headings[1].attributes.get('aria-label'),'AUTRE TITRE');
   assert.equal(p.headings[3].words.length,0,'The hero keeps its own animation');
+  assert.equal(p.headings[4].words.length,0,'Both contact options are readable without scrolling');
 });
 
 test('leaving the viewport settles words without geometry reads and reentry uses the latest position',()=>{
