@@ -37,4 +37,12 @@ L’animation principale utilise 720 angles de rotation et 380 poses d’ouvertu
 
 Après l’ajout d’un fichier utilisé par le site, ajouter son chemin à `public-files.json`, puis reconstruire. Le manifeste de l’animation contient une empreinte de révision pour éviter de réutiliser des images périmées dans le cache du navigateur.
 
-La construction affiche les nombres exacts de fichiers et d’octets. Le paiement reste désactivé et les demandes de contact utilisent la messagerie du visiteur.
+La construction affiche les nombres exacts de fichiers et d’octets. Le paiement reste désactivé.
+
+## Demandes des revendeurs
+
+Dans `revendeurs.html`, le champ `access_key` contient l’identifiant public du formulaire Web3Forms associé à `info@tiratiti.be`. Ne jamais y placer de secret. Le navigateur envoie les champs par POST à `https://api.web3forms.com/submit`. Web3Forms utilise le champ `email` comme adresse de réponse. Le lien pour les événements reste indépendant.
+
+La copie Web3Forms des nouvelles demandes est supprimée après sept jours. Ce délai se règle dans les options avancées du formulaire. En cas de changement, mettre aussi à jour la notice de confidentialité.
+
+Pour vérifier la livraison, utiliser une demande fictive et contrôler sa réception dans la boîte de contact. La confirmation sur la page indique que le service a accepté la demande. En cas de problème, vérifier les indésirables, l’historique et le quota dans Web3Forms. L’[offre gratuite](https://web3forms.com/pricing) permet 250 envois par mois. Au-delà, le service suspend la réception jusqu’au mois suivant.

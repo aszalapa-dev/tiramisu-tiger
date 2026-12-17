@@ -92,7 +92,16 @@ test('public pages have working legal destinations and no remotely loaded Google
     assert.match(html,/data-privacy-open/);assert.match(html,/privacy\.js/);assert.doesNotMatch(html,/<(?:script|link)[^>]*(?:fonts\.googleapis|fonts\.gstatic|api\.mapbox)/);
   }
 });
-test('the contact form is unavailable until its local-only mail handlers are installed',()=>{
-  const root=path.resolve(__dirname,'..');const html=fs.readFileSync(path.join(root,'revendeurs.html'),'utf8'),js=fs.readFileSync(path.join(root,'revendeurs.js'),'utf8');
-  assert.match(html,/<fieldset id="dealer-fields" disabled>/);assert.ok(js.indexOf("event.preventDefault()")<js.indexOf(".disabled = false"));assert.doesNotMatch(js,/\bfetch\s*\(|XMLHttpRequest|sendBeacon/);assert.match(html,/href="confidentialite.html"/);
+test('dealer contact requires an explicit submission and never opens a mail app or saves fields locally', () => {
+  const root = path.resolve(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'revendeurs.html'), 'utf8');
+  const js = fs.readFileSync(path.join(root, 'revendeurs.js'), 'utf8');
+  assert.match(html, /<form id="dealer-form" method="post" action="https:\/\/api\.web3forms\.com\/submit">/);
+  assert.match(html, /<fieldset id="dealer-fields" disabled>/);
+  assert.match(html, /type="hidden" name="access_key" value="[a-f0-9-]{36}"/i);
+  assert.match(html, /href="confidentialite.html"/);
+  assert.match(html, /Envoyer ma demande/);
+  assert.doesNotMatch(html, /email-ready|Préparer mon e-mail|mailto:/);
+  assert.match(js, /event\.preventDefault\(\)[\s\S]*fields\.disabled = false/);
+  assert.doesNotMatch(js, /mailto:|localStorage|sessionStorage|sendBeacon|clipboard|window\.location/);
 });
