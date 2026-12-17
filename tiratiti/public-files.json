@@ -1,6 +1,8 @@
 [
   "index.html",
   "redesign.css",
+  "flavor-wave.css",
+  "flavor-wave.js",
   "button-type.css",
   "site-interactions.css",
   "interface.js",
