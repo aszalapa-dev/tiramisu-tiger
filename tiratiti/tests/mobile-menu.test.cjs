@@ -22,9 +22,9 @@ function renderMenu(html, {shortcut = null, sections = [], IntersectionObserver}
   return menu.innerHTML;
 }
 
-test('the map shortcut stays hidden while either the contact options or the footer is visible', () => {
+test('the map shortcut stays clear of the carousel, contact options and footer', () => {
   const shortcut = {hidden: false};
-  const sections = ['.professional', '.site-footer'];
+  const sections = ['.professional', '.site-footer', '.flavor-controls'];
   const observed = new Set();
   let report;
   class IntersectionObserver {
@@ -33,7 +33,11 @@ test('the map shortcut stays hidden while either the contact options or the foot
   }
   renderMenu(read('index.html'), {shortcut, sections, IntersectionObserver});
   assert.deepEqual(observed, new Set(sections));
-  const [contact, footer] = sections;
+  const [contact, footer, controls] = sections;
+  report([{target: controls, isIntersecting: true}]);
+  assert.equal(shortcut.hidden, true);
+  report([{target: controls, isIntersecting: false}]);
+  assert.equal(shortcut.hidden, false);
   report([{target: contact, isIntersecting: true}, {target: footer, isIntersecting: false}]);
   assert.equal(shortcut.hidden, true);
   report([{target: footer, isIntersecting: true}]);

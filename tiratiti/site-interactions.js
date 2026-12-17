@@ -2,7 +2,7 @@
   'use strict';
 
   const home = document.body.dataset.home || '';
-  // Keep the map shortcut clear of both contact actions and the footer.
+  // Keep the map shortcut clear of the carousel arrows, contact actions and footer.
   const shortcut = document.querySelector('.floating-actions');
   if (shortcut && 'IntersectionObserver' in window) {
     const visible = new Set();
@@ -13,7 +13,7 @@
       }
       shortcut.hidden = visible.size > 0;
     });
-    document.querySelectorAll('.professional, .site-footer').forEach(section => visibility.observe(section));
+    document.querySelectorAll('.professional, .site-footer, .flavor-controls').forEach(section => visibility.observe(section));
   }
 
   const menu = document.createElement('dialog');

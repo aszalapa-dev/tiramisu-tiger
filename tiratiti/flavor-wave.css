@@ -1,0 +1,190 @@
+/* Sans JS, les trois fiches de la grille restent lisibles. */
+.flavors.is-carousel {
+  --cream: #fff2dc;
+  --can-height: min(50cqh, 42cqw);
+  container: flavors / size;
+  height: clamp(510px, 94svh, 1100px);
+  padding: 0;
+  overflow: hidden;
+  color: var(--chocolate);
+  background: radial-gradient(ellipse at 50% 52%, #af3629, #90271f 49%, #801e19 88%);
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+}
+
+.flavors.is-dragging { cursor: grabbing; }
+.flavors.is-carousel::after { opacity: .04; z-index: 1; }
+.flavors.is-carousel::before {
+  content: "";
+  position: absolute;
+  inset: 72% 0 0;
+  background: var(--cream);
+}
+
+.is-carousel .wave-ground {
+  position: absolute;
+  top: 43%;
+  left: 0;
+  width: 100%;
+  height: 34.2%;
+  fill: var(--cream);
+  pointer-events: none;
+}
+
+.is-carousel .section-heading {
+  position: absolute;
+  inset: 9.5% 0 auto;
+  transform: translateY(-50%);
+  color: var(--cream);
+  margin: 0;
+}
+.is-carousel .section-heading p { display: none; }
+.is-carousel #flavors-title,
+#flavor-caption h3 {
+  font-size: min(6.45cqw, 9.1cqh);
+  letter-spacing: -.043em;
+  word-spacing: .105em;
+  line-height: .93;
+}
+.is-carousel #flavors-title > span { white-space: nowrap; }
+
+.flavor-track {
+  position: absolute;
+  top: 44%;
+  transform: translateY(-50%);
+  width: 100%;
+  height: var(--can-height);
+  pointer-events: none;
+}
+.flavor-can {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 700 / 1096;
+}
+.flavor-can::before {
+  content: "";
+  position: absolute;
+  left: -6%;
+  width: 112%;
+  height: 9%;
+  bottom: -9%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #3c13095c, #59211432 32%, transparent 70%);
+  opacity: var(--shadow);
+  transform: rotate(var(--counter-tilt));
+  filter: blur(4px);
+}
+.flavor-can img {
+  position: absolute;
+  width: 150%;
+  height: 114.96%;
+  max-width: none;
+  left: -25%;
+  top: -7.48%;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.flavor-can.is-neighbor { pointer-events: auto; cursor: pointer; }
+.is-dragging .flavor-can { cursor: grabbing; }
+
+.flavor-controls:not([hidden]) {
+  position: absolute;
+  inset: 75% 0 auto;
+  width: min(72cqw, 113cqh);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  text-align: center;
+}
+#flavor-caption h3 {
+  font-size: min(5.25cqw, 7.9cqh);
+  white-space: nowrap;
+}
+#flavor-caption p {
+  margin: 1.65cqh auto 0;
+  width: 95%;
+  max-width: 26em;
+  font-size: clamp(14px, min(1.33cqw, 2.4cqh), 21px);
+  line-height: 1.38;
+  letter-spacing: -.018em;
+  text-wrap: balance;
+}
+.flavor-controls button {
+  display: grid;
+  place-items: center;
+  width: clamp(46px, min(5cqw, 8cqh), 72px);
+  aspect-ratio: 1;
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  padding: 0;
+  touch-action: manipulation;
+  transition: background .22s, color .22s, transform .22s;
+}
+.flavor-controls svg {
+  width: 58%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .flavor-controls button:hover {
+    color: var(--cream);
+    background: var(--chocolate);
+    border-color: var(--chocolate);
+    transform: scale(1.05);
+  }
+  .flavor-can img { transition: transform .3s ease; }
+  .flavor-can.is-neighbor:hover img { transform: translateY(-2%) scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flavor-can img, .flavor-controls button { transition: none; }
+}
+@media (orientation: portrait) {
+  .flavors.is-carousel { height: clamp(492px, 89svh, 1000px); }
+}
+@container flavors (aspect-ratio < 1 / 1) {
+  .is-carousel .section-heading { top: 11.6%; }
+  .is-carousel #flavors-title { font-size: min(10.7cqw, 7.4cqh); }
+  .is-carousel #flavors-title > span:last-child { display: block; }
+  .flavor-track { height: min(41cqh, 76cqw); }
+  .is-carousel .wave-ground { left: -23%; width: 146%; height: 29.64%; }
+  .flavor-controls:not([hidden]) { width: 93cqw; top: 72%; }
+  .flavor-controls button { width: clamp(44px, 11cqw, 60px); }
+  #flavor-caption { align-self: center; }
+  #flavor-caption h3 { font-size: min(9.25cqw, 6.6cqh); line-height: 1.12; }
+  #flavor-caption p {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    width: 90%;
+    max-width: 23em;
+    font-size: clamp(14px, min(4.3cqw, 2.45cqh), 20px);
+    line-height: 1.36;
+  }
+}
+@container flavors (width < 355px) {
+  #flavor-caption h3 { font-size: 8.85cqw; }
+  .flavor-controls:not([hidden]) { width: 95cqw; }
+}
+@container flavors (aspect-ratio >= 1 / 1) and (height < 610px) {
+  .flavor-controls:not([hidden]) { width: 85cqw; top: 74%; }
+  #flavor-caption p { font-size: 14px; }
+}
+@media (orientation: landscape) and (max-height: 510px) {
+  .flavors.is-carousel { height: max(320px, 100svh); }
+  .flavor-track { height: 45cqh; top: 42%; }
+  .is-carousel .wave-ground { top: 41%; }
+  .flavor-controls:not([hidden]) { top: 71%; }
+  .flavor-controls button { width: 44px; }
+  #flavor-caption p { font-size: 13px; margin-top: 1.3cqh; }
+}

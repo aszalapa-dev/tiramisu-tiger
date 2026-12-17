@@ -30,6 +30,8 @@
 <script defer src="store-map.js?v=pizza-roma-esneux"></script>
 <link rel="stylesheet" href="button-type.css?v=compact-mobile-header">
 <link rel="stylesheet" href="local-fonts.css?v=legal-14"><link rel="stylesheet" href="legal.css?v=map-choice-29">
+<link rel="stylesheet" href="flavor-wave.css?v=1">
+<script defer src="flavor-wave.js?v=1"></script>
 </head>
 <body>
 <div id="brand-intro" hidden>
@@ -225,20 +227,50 @@
   <div class="inside-art inside-photo"><img src="assets/photos/canette-classique-creme.webp?v=7e156d72" alt="Canette de tiramisu Tiratiti Le Classique sur fond crème" width="1254" height="1254" loading="lazy" decoding="async"></div>
 </section>
 <section class="full-cta" id="moment"><figure class="moment-photo"><img src="assets/photos/trio-gourmand.webp" alt="Trois tiramisus et leurs couches de crème, biscuit et cacao sur fond rouge" width="1200" height="676" loading="lazy" decoding="async"></figure><div class="full-cta-copy"><h2 data-reveal>À SAVOURER<br>LENTEMENT<br>BONNE CHANCE</h2></div></section>
-<section class="flavors section grain" id="parfums" aria-labelledby="flavors-title"><div class="section-heading"><h2 id="flavors-title" data-reveal>À CHACUN<br>SON PETIT FAIBLE</h2><p>Trois goûts. Une même crème au mascarpone.</p></div><div class="flavor-grid">
-<article class="flavor-card classique">
+<section class="flavors section grain" id="parfums" aria-labelledby="flavors-title">
+  <div class="section-heading">
+    <h2 id="flavors-title" data-reveal>À CHACUN <span>SON PETIT FAIBLE</span></h2>
+    <p>Trois goûts. Une même crème au mascarpone.</p>
+  </div>
+  <svg class="wave-ground" width="0" height="0" viewBox="0 0 1440 300" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <!-- Contours des trois photos de studio (1050 × 1260), en coordonnées relatives. -->
+      <clipPath id="can-classique" clipPathUnits="objectBoundingBox">
+        <path transform="scale(.00095238095238 .00079365079365)" d="M222 113 Q222 103 236 101 C327 79 705 80 804 102 Q822 105 822 115 L822 133 L817 138 L817 172 L822 185 L827 193 L829 201 L864 257 Q873 276 873 297 L873 1025 Q873 1072 840 1093 L807 1119 C726 1193 327 1194 241 1117 L217 1099 Q179 1082 179 1033 L177 296 Q177 273 188 252 L221 196 L230 178 L230 143 L222 137Z"/>
+      </clipPath>
+      <clipPath id="can-speculos" clipPathUnits="objectBoundingBox">
+        <path transform="scale(.00095238095238 .00079365079365)" d="M229 115 Q230 104 251 101 C347 76 709 78 803 103 Q823 107 823 117 L822 135 L816 141 L816 177 L824 193 L829 204 L863 261 Q873 276 873 305 L870 1033 Q869 1077 836 1096 L804 1125 C708 1197 321 1189 245 1121 L213 1097 Q180 1080 179 1035 L177 300 Q177 271 189 252 L216 210 L225 191 L234 178 L234 140 L229 136Z"/>
+      </clipPath>
+      <clipPath id="can-special" clipPathUnits="objectBoundingBox">
+        <path transform="scale(.00095238095238 .00079365079365)" d="M225 112 Q225 103 241 100 C346 78 690 78 802 100 Q822 103 822 114 L822 131 L817 136 L817 175 L824 189 L827 197 L859 251 Q871 274 871 299 L873 1009 Q873 1085 833 1109 L808 1126 C712 1195 325 1191 243 1125 L210 1104 Q177 1080 177 1010 L178 327 Q179 276 190 257 L219 200 L229 181 L230 135 L225 131Z"/>
+      </clipPath>
+    </defs>
+    <path d="M0 22 C375 -31 488 226 827 173 S1237 0 1440 50 V305 H0Z"/>
+  </svg>
+  <div class="flavor-grid">
+<article class="flavor-card classique" data-outline="can-classique">
   <div class="card-art"><img class="product-packshot" src="assets/photos/canette-studio-classique.webp?v=details-16" alt="Tiramisu Tiratiti Le Classique" width="1050" height="1260" loading="lazy" decoding="async"></div>
-  <div class="card-copy"><div class="card-top"><span>L’ORIGINAL</span><span>BOUDOIRS</span></div><h3>Le Classique</h3><p>Des boudoirs imbibés de café et un voile de cacao. Celui avec lequel tout a commencé.</p></div>
+  <div class="card-copy"><div class="card-top"><span>L’ORIGINAL</span><span>BOUDOIRS</span></div><h3>Le Classique</h3><p>Des boudoirs imbibés de café et un voile de cacao.</p></div>
 </article>
-<article class="flavor-card speculoos">
+<article class="flavor-card speculoos" data-outline="can-speculos">
   <div class="card-art"><img class="product-packshot" src="assets/photos/canette-studio-speculos.webp?v=biscuit-photo-2343" alt="Tiramisu Tiratiti Le Spéculos" width="1050" height="1260" loading="lazy" decoding="async"></div>
   <div class="card-copy"><div class="card-top"><span>LE BELGE</span><span>SPÉCULOS</span></div><h3>Le Spéculos</h3><p>Du spéculos entre les couches de crème. L’accent belge lui va bien.</p></div>
 </article>
-<article class="flavor-card special">
+<article class="flavor-card special" data-outline="can-special">
   <div class="card-art"><img class="product-packshot" src="assets/photos/canette-studio-special.webp?v=trio-aligne" alt="Tiramisu Tiratiti Le Spécial" width="1050" height="1260" loading="lazy" decoding="async"></div>
-  <div class="card-copy"><div class="card-top"><span>LE CHOCOLATÉ</span><span>PANE DI STELLE</span></div><h3>Le Spécial</h3><p>Des biscuits Pane di Stelle au cacao. Pour ceux qui ont un faible pour le chocolat.</p></div>
+  <div class="card-copy"><div class="card-top"><span>LE CHOCOLATÉ</span><span>PANE DI STELLE</span></div><h3>Le Spécial</h3><p>Des biscuits Pane di Stelle au cacao pour les mordus de chocolat.</p></div>
 </article>
-</div></section>
+  </div>
+  <div class="flavor-controls" hidden>
+    <button type="button" aria-label="Goût précédent" aria-controls="flavor-caption">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M27 16H5m10-10L5 16l10 10"/></svg>
+    </button>
+    <div id="flavor-caption" aria-live="polite" aria-atomic="true"></div>
+    <button type="button" aria-label="Goût suivant" aria-controls="flavor-caption">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 16h22M17 6l10 10-10 10"/></svg>
+    </button>
+  </div>
+</section>
 <section class="home-map" id="ou-nous-trouver" aria-labelledby="map-title"><h2 id="map-title">Où nous trouver</h2><div class="map-panel"><div class="dealer-layout"><aside class="dealer-sidebar" aria-labelledby="dealer-list-title"><div class="dealer-list-heading"><h3 id="dealer-list-title">Nos points de vente</h3><p>Retrouvez Tiratiti en province de Liège.</p></div><div class="dealer-list" id="dealer-list" data-native-scroll tabindex="0" aria-label="Liste des points de vente Tiratiti"></div></aside><div class="map-frame" id="map-frame"><div class="map-badge">5 points de vente</div><div class="map-tools"><button id="reset-map" type="button" aria-label="Voir tous les points de vente" title="Voir tous les points de vente" hidden>⌖</button><button id="expand-map" type="button" aria-label="Agrandir la carte" aria-pressed="false" title="Agrandir la carte" hidden>⛶</button></div><div id="dealer-map" aria-label="Carte des points de vente Tiratiti autour de Liège"><p class="map-loading">La carte Mapbox nécessite votre accord. Les informations et le lien OpenStreetMap restent disponibles.</p></div></div></div><p class="map-notice" id="map-notice" role="status">Les disponibilités peuvent varier selon le point de vente.</p><a class="external-map" href="https://www.openstreetmap.org/#map=12/50.594/5.5758" target="_blank" rel="noopener">Ouvrir dans OpenStreetMap</a></div></section>
 <section class="professional section" id="nous-contacter" aria-label="Tiratiti pour les professionnels et vos événements">
   <article id="revendeurs">
@@ -280,5 +312,5 @@
   <p class="footer-credit">© 2026 TIRATITI · Province de Liège</p>
 </footer>
 <aside class="floating-actions" aria-label="Accès rapides"><a href="#ou-nous-trouver" aria-label="Trouver nos revendeurs"><svg class="icon" aria-hidden="true"><use href="#icon-location"/></svg></a></aside>
-<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=atelier-mobile-16"></script><script src="site-interactions.js?v=contacts-16" defer></script><script type="module" src="loading.js?v=sharp-16"></script>
+<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=atelier-mobile-16"></script><script src="site-interactions.js?v=flavor-controls-17" defer></script><script type="module" src="loading.js?v=sharp-16"></script>
 <script src="heading-scroll.js?v=contacts-16" defer></script></body></html>
