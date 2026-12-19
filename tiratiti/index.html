@@ -8,22 +8,22 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-tiratiti14.png?v=mascotte-25">
 <link rel="preload" as="image" href="assets/logo-tiratiti-r.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/hero-hd/poster.webp?v=5d486ba3adc719fc" fetchpriority="high">
-<link rel="modulepreload" href="loading.js?v=sharp-16">
+<link rel="modulepreload" href="loading.js?v=start-17">
 <link rel="modulepreload" href="interface.js?v=atelier-mobile-16">
 <link rel="modulepreload" href="hero-dec01/hero-motion.js?v=gesture-rim">
 <link rel="modulepreload" href="hero-dec01/hero-detail.js?v=sharp-16">
 <link rel="modulepreload" href="hero-dec01/sequence-assets.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/sequence-framing.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/sequence-timeline.js?v=delivery-dec03">
-<link rel="modulepreload" href="hero-dec01/sequence-playback.js?v=sharp-16">
+<link rel="modulepreload" href="hero-dec01/sequence-playback.js?v=start-17">
 <link rel="modulepreload" href="hero-dec01/scroll-playhead.js?v=delivery-dec03">
-<link rel="modulepreload" href="hero-dec01/rendered-sequence.js?v=sharp-16">
-<link rel="modulepreload" href="hero-dec01/native-video-sequence.js?v=sharp-16">
+<link rel="modulepreload" href="hero-dec01/rendered-sequence.js?v=start-17">
+<link rel="modulepreload" href="hero-dec01/native-video-sequence.js?v=start-17">
 <link rel="preload" as="font" href="assets/fonts/InterTight-Black.woff2" type="font/woff2" crossorigin>
 
 
 <link rel="stylesheet" href="redesign.css?v=contacts-brique-15px"><link rel="stylesheet" href="site-interactions.css?v=menu-16">
-<link rel="stylesheet" href="loading.css?v=safari-scroll-16">
+<link rel="stylesheet" href="loading.css?v=start-17">
 <link rel="stylesheet" href="home-map.css?v=compact-stores">
 <script defer src="privacy.js?v=intro-16"></script>
 <script defer src="mapbox-config.js?v=mapbox-08"></script>
@@ -45,7 +45,9 @@
   const panel = document.getElementById('brand-intro');
   const body = document.body;
   const navigation = performance.getEntriesByType?.('navigation')[0]?.type;
-  const deadline = 2750 - performance.now();
+  const started = performance.now();
+  const deadline = 2750 - started;
+  const instant = 180; // ms before the logo starts to appear in loading.css
   body.dataset.loadingState = 'ready';
   if (deadline < 350 || location.hash || scrollY > 0 || navigation === 'back_forward' ||
       matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -64,10 +66,11 @@
     removeEventListener('pagehide', finish);
     body.dataset.loadingState = 'ready';
     panel.inert = true;
+    const fade = performance.now() - started < instant ? 0 : 245;
     setTimeout(() => {
       panel.hidden = true;
       document.dispatchEvent(new Event('tiratiti-intro-end'));
-    }, 245);
+    }, fade);
   }
   function onKey(event) {
     if (event.key === 'Escape' || event.key === 'Tab') finish();
@@ -82,8 +85,11 @@
       bar.setAttribute('aria-valuenow', percent);
     }
     if (percent === 100 && !release) {
-      const minimum = navigation === 'reload' ? 0 : 620;
-      release = setTimeout(finish, Math.max(0, minimum - performance.now()));
+      // A warm cache can have both the first paint and the turn ready before
+      // the signature appears. Only hold an intro that is already visible.
+      const elapsed = performance.now() - started;
+      const minimum = navigation === 'reload' || elapsed < instant ? 0 : 620;
+      release = setTimeout(finish, Math.max(0, minimum - elapsed));
     }
   }
   window.TiratitiLoading = {
@@ -280,5 +286,5 @@
   <p class="footer-credit">© 2026 TIRATITI · Province de Liège</p>
 </footer>
 <aside class="floating-actions" aria-label="Accès rapides"><a href="#ou-nous-trouver" aria-label="Trouver nos revendeurs"><svg class="icon" aria-hidden="true"><use href="#icon-location"/></svg></a></aside>
-<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=atelier-mobile-16"></script><script src="site-interactions.js?v=contacts-16" defer></script><script type="module" src="loading.js?v=sharp-16"></script>
+<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=atelier-mobile-16"></script><script src="site-interactions.js?v=contacts-16" defer></script><script type="module" src="loading.js?v=start-17"></script>
 <script src="heading-scroll.js?v=contacts-16" defer></script></body></html>

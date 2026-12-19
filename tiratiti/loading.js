@@ -1,4 +1,4 @@
-import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=sharp-16';
+import { createRenderedSequence } from './hero-dec01/sequence-playback.js?v=start-17';
 import { createScrollPlayhead } from './hero-dec01/scroll-playhead.js?v=delivery-dec03';
 import { createHeroDetail } from './hero-dec01/hero-detail.js?v=sharp-16';
 import { heroFrameProgress, heroFrameCount, heroGestureAtFrame, heroGestureReveal } from './hero-dec01/hero-motion.js?v=gesture-rim';

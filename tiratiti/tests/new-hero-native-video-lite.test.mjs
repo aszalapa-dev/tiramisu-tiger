@@ -1194,6 +1194,75 @@ test('F1.9: a light image kept after the light stream is dropped can still be re
 
 // ---- 10. Demarrage anticipe ----
 
+// Même disposition que le build public, avec une coupure sur une image clé.
+function bundled(options={}){
+  const manifest=liteManifest();
+  manifest.proxy.parts=[
+    {start:0,end:432,url:'lite-0.h264'},
+    {start:432,end:480,url:'lite-1.h264'},
+  ];
+  return fixture({manifest,...options});
+}
+
+test('bundled arrival gives the first turn and HD priority, without signalling the whole stream is cached',async()=>{
+  const ratios=[],f=bundled({onPreload:r=>ratios.push(r)});
+  await f.flush();
+  assert.deepEqual(names(f.requests),['lite-0','part-0']);
+  await f.load('hd',0);
+  assert.equal(f.last.layer,'hd');
+  await f.feed(f.flying('lite',0)[0],383);
+  assert.equal(ratios.at(-1),383/384);
+  assert.equal(f.of('lite',1).length,0);
+  await f.feed(f.flying('lite',0)[0],1);
+  assert.equal(ratios.at(-1),1);
+  assert.equal(f.of('lite',1).length,1);
+  assert.equal(f.of('hd').length,1);
+  await f.loadAll('lite');
+  assert.equal(ratios.filter(r=>r===1).length,1);
+  assert.equal(f.of('hd').length,3);
+  await f.end();
+});
+
+test('bundled arrival releases the other half on movement, including before codec support, and never waits on returns',async()=>{
+  const check=gate(),f=bundled({supportGate:check.wait});
+  await f.flush();await f.seek(0);
+  assert.equal(f.of('lite',1).length,0);
+  await f.seek(1);await f.seek(0);
+  assert.equal(f.of('lite',1).length,1);
+  check.open();await f.flush();await f.end();
+  const jumped=bundled();await jumped.seek(113);
+  assert.deepEqual(names(jumped.of('lite')),['lite-1','lite-0']);
+  await jumped.end();
+});
+
+test('a stalled or interrupted beginning cannot starve the second bundle or count a gap as ready',async()=>{
+  for(const action of ['stall','retry','timeout']){
+    const ratios=[],f=bundled({onPreload:r=>ratios.push(r)});
+    await f.flush();
+    const [first]=f.flying('lite',0);
+    if(action==='retry')await f.drop(first);
+    if(action==='stall')await f.advance(350);
+    if(action==='timeout'){await f.feed(first,192);await f.advance(1000);}
+    assert.equal(f.of('lite',1).length,1,action);
+    await f.load('lite',1);
+    assert.equal(ratios.at(-1),action==='timeout' ? .5 : 0);
+    await f.advance(300);await f.loadAll('lite');
+    assert.equal(ratios.at(-1),1);await f.end();
+  }
+});
+
+test('hiding, disabling or closing a prioritised stream leaves no timer or stray fetch',async()=>{
+  for(const action of ['hide','disable','dispose']){
+    const f=bundled();await f.flush();
+    if(action==='dispose'){await f.end();continue;}
+    if(action==='hide')f.hide(true);else f.decoders[1].crash();
+    await f.advance(1500);
+    assert.equal(f.of('lite',1).length,0);
+    if(action==='hide'){f.hide(false);await f.flush();assert.equal(f.flying('lite',1).length,1);}
+    await f.end();
+  }
+});
+
 test('preload counts distinct light bytes even out of order and across retries, before the first frame',async()=>{
   const check=gate(),ratios=[];
   const f=fixture({supportGate:check.wait,onPreload:ratio=>ratios.push(ratio)});

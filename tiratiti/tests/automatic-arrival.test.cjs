@@ -69,6 +69,34 @@ test('arrival waits for both the light transfer and a real first video frame, in
   }
 });
 
+test('an almost instant first frame and buffer need no minimum wait, a visible intro keeps its short fade',()=>{
+  for(const [time,elapsed,release] of [[0,120,120],[0,325,620],[400,120,120],[2300,210,450]]){
+    const intro=openIntro({time}),player=arrive(390,true,'',false,false,{intro}).calls[0];
+    intro.advance(elapsed);
+    player.onPreload(1);player.onReady({backend:'video'});
+    intro.advance(0);
+    if(elapsed<release)assert.equal(intro.body.dataset.loadingState,'intro');
+    intro.advance(release-elapsed);
+    assert.equal(intro.body.dataset.loadingState,'ready');
+    assert.equal(intro.panel.hidden,elapsed<180);
+    intro.advance(250);
+    assert.equal(intro.events['tiratiti-intro-end'],1);
+  }
+});
+
+test('scrolling or using the keyboard bypasses even a slow first frame, without opening twice',()=>{
+  for(const key of ['scroll','Escape','Tab']){
+    const intro=openIntro();
+    intro.advance(225);
+    if(key==='scroll')intro.events.scroll();else intro.events.keydown({key});
+    assert.equal(intro.body.dataset.loadingState,'ready');
+    intro.advance(250);
+    assert.equal(intro.panel.hidden,true);
+    intro.controller.ready(true);intro.controller.progress(1);intro.advance(3000);
+    assert.equal(intro.events['tiratiti-intro-end'],1);
+  }
+});
+
 test('the intro opens the page within three seconds even if application scripts never run',()=>{
   const intro=openIntro({time:600});
   assert.equal(intro.panel.hidden,false);
