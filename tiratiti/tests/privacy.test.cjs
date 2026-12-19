@@ -113,7 +113,7 @@ test('information pages share the same date and footer format and describe the o
   for (const file of ['mentions-legales.html','confidentialite.html','cookies.html']){
     const html=read(file);
     assert.match(html,/class="legal-date">Mis à jour le \d+ \S+ \d{4}</);
-    assert.match(html,/© 2026 TIRATITI · Province de Liège/);
+    assert.match(html,/<footer><p>© 2026 TIRATITI<\/p>/);
   }
   assert.match(read('cookies.html'),/« Afficher la carte » dans la rubrique « Où nous trouver »/);
   assert.doesNotMatch(read('cookies.html'),/première visite|une bannière/);
