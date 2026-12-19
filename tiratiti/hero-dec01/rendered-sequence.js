@@ -29,6 +29,19 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
   let frame=null,painted=-1,pendingPaint=-1,blobCandidate=-1,paintedKey='',lastCoordinate=null,lastRelativeScale=1,needsRestore=false,motionEpoch=0,fetchOrder=0,resolveReady,rejectReady;
   const ready=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});ready.catch(()=>{});
 
+  // The desktop intro tracks the contiguous start of the existing bitmap
+  // cache. Never hold the first paint or schedule extra downloads for it.
+  let openingTarget=0,openingDecoded=0;
+  function finishOpening(){
+    openingTarget=0;
+    onPreload(1);
+  }
+  function trackOpening(index){
+    if(!openingTarget||index!==openingDecoded)return;
+    while(openingDecoded<openingTarget&&bitmaps.has(openingDecoded))openingDecoded++;
+    if(openingDecoded===openingTarget)finishOpening();
+    else onPreload(openingDecoded/openingTarget);
+  }
 
   // The transparent sheet covers fast swipes when individual WebPs lag.
   let sheet=null,sheetLoading=false,paintedTile=null,stillTimer=null,lastStep=null,sharpStepMs=32;
@@ -172,7 +185,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     painted=nearest;paintedKey=key;lastCoordinate=coordinate;lastRelativeScale=relativeScale;pendingPaint=-1;needsRestore=false;
     if(lockProductSize&&directScroll)onPresent?.(nearest,{blob:tile?null:blobs.get(nearest),dimensions});
     else onPresent?.(nearest);
-    if(!settled){settled=true;resolveReady({frameCount:frames.length,width,height});onReady({preloading:sheetLoading});}
+    if(!settled){settled=true;resolveReady({frameCount:frames.length,width,height});onReady({preloading:sheetLoading||openingTarget>0});}
     pumpDecode();pumpFetch();
   }
   function resize(){
@@ -187,6 +200,11 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     failed=true;manifestController.abort();releaseSheet();cancelPaint();for(const index of [...fetches.keys()])abortFetch(index);
     for(const bitmap of bitmaps.values())release(bitmap);bitmaps.clear();blobs.clear();
     if(!settled){settled=true;rejectReady(error);}onError(error);
+  }
+  function frameFailed(index,error){
+    failedFrames.add(index);
+    if(index===pose.index&&!sheet)fail(error);
+    else if(index<openingTarget)finishOpening();
   }
   function pumpDecode(){
     if(!canShow())return;
@@ -216,8 +234,9 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
           // Keep forward progress rather than throwing every completed job away.
           if(useful)pendingPaint=index;
           bitmaps.set(index,bitmap);trim(bitmaps,capacity,decodeWanted,true);requestPaint();
+          trackOpening(index);
         })
-        .catch(error=>{if(!disposed&&!failed){failedFrames.add(index);blobs.delete(index);if(index===pose.index&&!sheet)fail(error);}})
+        .catch(error=>{if(!disposed&&!failed){blobs.delete(index);frameFailed(index,error);}})
         .finally(()=>{if(decodes.get(index)===job)decodes.delete(index);pumpDecode();});
     }
   }
@@ -258,7 +277,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
           }
           blobs.set(index,blob);trim(blobs,blobCapacity,fetchWanted,false);pumpDecode();
         })
-        .catch(error=>{if(!disposed&&!failed&&!job.cancelled&&error.name!=='AbortError'){failedFrames.add(index);if(index===pose.index&&!sheet)fail(error);}})
+        .catch(error=>{if(!disposed&&!failed&&!job.cancelled&&error.name!=='AbortError')frameFailed(index,error);})
         .finally(()=>{if(fetches.get(index)===job)fetches.delete(index);pumpFetch();});
     }
   }
@@ -359,6 +378,7 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
     const previous=pose,previousProgress=progress,previousDirection=direction;progress=nextProgress;
     if(!timeline)return;
     pose=timeline.pose(progress);
+    if(openingTarget&&pose.index!==0)finishOpening();
     if(directScroll&&pose.segment==='linear'&&previous?.index===pose.index)return;
     if(progress!==previousProgress)direction=progress>previousProgress?1:-1;
     if(previous&&pose.segment==='rotation'&&previous.segment==='rotation'&&pose.index!==previous.index&&timeline.distance(previous.index,pose.index)<=timeline.loopFrames/4){
@@ -407,6 +427,10 @@ export function createRenderedSequence({canvas,manifestUrl,onReady=()=>{},onErro
       frames=manifest.frames.map((_,index)=>poseURL(manifest,index,manifestURL).href);
       if(swipe&&touchPlayback&&crops&&!timeline.loopFrames&&manifest.swipe?.tiles?.length)
         loadSheet(manifest.swipe);
+      else if(onPreload&&lockProductSize&&!compact&&!directScroll&&!swipe&&!fixedScale&&!timeline.loopFrames&&progress===0){
+        openingTarget=Math.min(6,maxCapacity,frames.length);
+        onPreload(0);
+      }
       alignPoster();render(progress);
     }).catch(error=>{if(!disposed&&error.name!=='AbortError')fail(error);});
   function dispose(){

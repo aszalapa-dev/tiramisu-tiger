@@ -9,9 +9,9 @@ const timeline={rotationFrames:180,turns:2,rotationEnd:.68,openingStart:.70,open
 const manifestFor=(count=100,extra={})=>({width:800,height:950,frames:Array.from({length:count},(_,i)=>`frame-${i}.webp`),...extra});
 
 function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs=0,fixedScale=false,lockProductSize=false,directScroll=false,pixelDensityLimit,cacheLimit,nativeDecoder,bandwidthMbps=0,transferBytes=42000,cacheResponses=false,swipe=false,onPreload,onPresent}={}){
-  const records=[],pending=new Map(),draws=[],images=[],errors=[],rafs=new Map(),decodes=new Map();
+  const records=[],pending=new Map(),draws=[],images=[],errors=[],rafs=new Map(),decodes=new Map(),readyStates=[];
   const compressedCache=new Set();let cacheReads=0;
-  let nextRAF=0,maxRAF=0,hidden=false,visibleChanged,documentChanged,resizeChanged,size={width:400,height:500},readyCalls=0,clock=0;
+  let nextRAF=0,maxRAF=0,hidden=false,visibleChanged,documentChanged,resizeChanged,size={width:400,height:500},clock=0;
   const canvas={width:0,height:0,getContext:()=>({clearRect(){},drawImage:(image,...args)=>draws.push({index:image.index,args,time:clock})})};
   if(nativeDecoder)canvas.ownerDocument={defaultView:{createImageBitmap:nativeDecoder}};
   const env={baseURL:'https://site.test/',compact,pixelRatio:3,now:()=>clock,measure:()=>size,isHidden:()=>hidden,
@@ -42,10 +42,10 @@ function fixture({manifest=manifestFor(),compact=true,deferDecode=false,decodeMs
       return image;
     }
   };
-  const player=createRenderedSequence({canvas,manifestUrl:'/manifest.json',fixedScale,lockProductSize,directScroll,pixelDensityLimit,cacheLimit,swipe,onPreload,onPresent,onReady(){readyCalls++;},onError:error=>errors.push(error)},env);
+  const player=createRenderedSequence({canvas,manifestUrl:'/manifest.json',fixedScale,lockProductSize,directScroll,pixelDensityLimit,cacheLimit,swipe,onPreload,onPresent,onReady:state=>readyStates.push(state),onError:error=>errors.push(error)},env);
   player.ready.catch(()=>{});
-  const result={player,canvas,records,pending,draws,images,errors,rafs,decodes,
-    get maxRAF(){return maxRAF;},get readyCalls(){return readyCalls;},
+  const result={player,canvas,records,pending,draws,images,errors,rafs,decodes,readyStates,
+    get maxRAF(){return maxRAF;},get readyCalls(){return readyStates.length;},
     get cacheReads(){return cacheReads;},
     async frame(){const callbacks=[...rafs.values()];rafs.clear();for(const callback of callbacks)callback();await flush();},
     async settle(){await flush();await result.frame();},
@@ -219,6 +219,63 @@ test('the first pose becomes ready before compressed preloading completes',async
   const f=fixture();await flush();assert.deepEqual(f.records.map(r=>r.index),[0,1]);
   await f.resolve(0);await f.player.ready;assert.equal(f.readyCalls,1);assert.equal(f.draws.at(-1).index,0);
   assert.equal(f.canvas.width,600);assert.equal(f.canvas.height,750);assert.ok(f.pending.size<=4);f.player.dispose();
+});
+
+function desktopIntro(options={}){
+  const progress=[];
+  return {progress,f:fixture({compact:false,lockProductSize:true,cacheLimit:9,onPreload:v=>progress.push(v),...options})};
+}
+
+test('desktop paints immediately but gates the intro on six consecutive decoded poses',async()=>{
+  const {f,progress}=desktopIntro({deferDecode:true});await flush();
+  assert.deepEqual(f.records.map(r=>r.index),[0,1]);
+  await f.resolve(0);assert.deepEqual(progress,[0],'Compressed bytes are not ready to draw');
+  f.decodes.get(0)();await f.settle();
+  assert.deepEqual(f.readyStates,[{preloading:true}]);await f.player.ready;
+  assert.equal(f.draws[0].index,0);assert.equal(f.pending.size,4);
+  for(const index of [2,3,4,5]){
+    await f.resolve(index);f.decodes.get(index)();await f.settle();
+  }
+  assert.deepEqual(progress,[0,1/6],'The missing second frame still blocks the prefix');
+  await f.resolve(1);f.decodes.get(1)();await f.settle();
+  assert.deepEqual(progress,[0,1/6,1]);assert.equal(f.readyCalls,1);
+  assert.ok(f.images.every(image=>!image.closed&&!image.decodeOptions));
+  f.player.dispose();
+});
+
+test('desktop intro respects the existing decoded window and makes no extra requests',async()=>{
+  for(const [count,cacheLimit] of [[100,9],[100,4],[2,9]]){
+    const {f,progress}=desktopIntro({manifest:manifestFor(count),cacheLimit});await flush();await f.drain();
+    const goal=Math.min(6,count,cacheLimit);
+    assert.deepEqual(progress,Array.from({length:goal+1},(_,i)=>i/goal));
+    assert.equal(f.records.length,Math.min(25,count));
+    assert.equal(f.images.filter(image=>!image.closed).length,Math.min(count,cacheLimit));
+    f.player.dispose();
+  }
+});
+
+test('a desktop seek or secondary image failure releases the intro without a second wait',async()=>{
+  for(const mode of ['seek','network','decode']){
+    const nativeDecoder=mode==='decode'?async blob=>{if(blob.index===1)throw new Error('decode');return blob;}:undefined;
+    const {f,progress}=desktopIntro({nativeDecoder});await flush();await f.resolve(0);
+    if(mode==='network')await f.fail(1);
+    if(mode==='decode')await f.resolve(1);
+    if(mode!=='seek')assert.equal(progress.at(-1),1);
+    f.player.render(.7);await f.resolve(69);
+    assert.equal(f.draws.at(-1).index,69);
+    f.player.render(0);await f.drain();
+    assert.deepEqual(progress,[0,1/6,1]);assert.deepEqual(f.errors,[]);
+    f.player.dispose();
+  }
+});
+
+test('a non-zero start, compact view, swipe profile and product dialog skip desktop preloading',async()=>{
+  for(const options of [{start:.7},{compact:true},{swipe:true},{lockProductSize:false,fixedScale:true}]){
+    const {f,progress}=desktopIntro(options);
+    f.player.render(options.start??0);await flush();await f.resolve(options.start?69:0);
+    assert.deepEqual(f.readyStates,[{preloading:false}]);assert.deepEqual(progress,[]);
+    f.player.dispose();
+  }
 });
 
 test('a large cold seek immediately cancels speculative requests and prioritises the latest pose',async()=>{

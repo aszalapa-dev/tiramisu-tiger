@@ -179,14 +179,14 @@
   display: grid;
   place-items: center;
   background: var(--chocolate);
-  color: #fffaf0;
+  color: var(--ivory);
   touch-action: pan-y pinch-zoom;
   transition: opacity 230ms ease;
 }
 #brand-intro .intro-signature {
   width: min(57vw, 290px, 56vh);
   transform: translateY(-4%);
-  animation: intro-arrive 440ms cubic-bezier(.15,.83,.3,1) both;
+  animation: intro-arrive 340ms cubic-bezier(.15,.83,.3,1) 180ms both;
 }
 #brand-intro img { width: 100%; height: auto; }
 #brand-intro .intro-track {
@@ -196,13 +196,13 @@
   width: 80%;
   border-radius: 2px;
   overflow: hidden;
-  background: rgb(255 250 240 / 24%);
+  background: rgb(240 239 238 / 24%);
 }
 #brand-intro .intro-track::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: currentColor;
+  background: var(--blue);
   transform-origin: left;
   transform: scaleX(var(--progress,0));
   transition: transform 110ms linear;
@@ -210,18 +210,6 @@
 #brand-intro .intro-track:not([aria-valuenow])::after {
   animation: intro-wait 1.15s ease-in-out infinite;
 }
-#brand-intro button {
-  position: absolute;
-  inset: auto max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 14px;
-  color: inherit;
-  background: transparent;
-  font: 600 14px/1.2 var(--body);
-}
-#brand-intro button:focus-visible { outline-color: currentColor; }
 body[data-loading-state="ready"] #brand-intro { opacity: 0; pointer-events: none; }
 @keyframes intro-arrive {
   from { opacity: 0; transform: translateY(3%) scale(.96); }

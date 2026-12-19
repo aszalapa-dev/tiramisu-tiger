@@ -32,8 +32,7 @@ function openIntro({hash='',reduce=false,type='navigate',time=0}={}){
   const timers=new Map(),events={},body={dataset:{}},window={};
   const listen=(name,fn)=>{events[name]=fn;};
   const bar={style:{setProperty(){}},setAttribute(key,value){this[key]=value;}};
-  const skip={addEventListener:listen};
-  const panel={hidden:true,querySelector:key=>key==='button'?skip:bar,addEventListener:listen};
+  const panel={hidden:true,querySelector:key=>key==='[role="progressbar"]'?bar:null,addEventListener:listen};
   let id=0;
   const advance=ms=>{
     const end=time+ms;
@@ -69,6 +68,49 @@ test('arrival waits for both the light transfer and a real first video frame, in
   }
 });
 
+test('an almost instant first frame and buffer need no minimum wait, a visible intro keeps its short fade',()=>{
+  for(const [time,elapsed,release] of [[0,120,120],[0,325,620],[400,120,120],[2300,210,450]]){
+    const intro=openIntro({time}),player=arrive(390,true,'',false,false,{intro}).calls[0];
+    intro.advance(elapsed);
+    player.onPreload(1);player.onReady({backend:'video'});
+    intro.advance(0);
+    if(elapsed<release)assert.equal(intro.body.dataset.loadingState,'intro');
+    intro.advance(release-elapsed);
+    assert.equal(intro.body.dataset.loadingState,'ready');
+    assert.equal(intro.panel.hidden,elapsed<180);
+    intro.advance(250);
+    assert.equal(intro.events['tiratiti-intro-end'],1);
+  }
+});
+
+test('the intro is automatic, with a progress bar and no skip control',()=>{
+  const html=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
+  const panel=html.slice(html.indexOf('<div id="brand-intro"'),html.indexOf('<script id="intro-controller">'));
+  assert.match(panel,/role="progressbar"/);
+  assert.doesNotMatch(panel,/<button\b|<a\b|Passer/i);
+  const intro=openIntro();
+  intro.advance(400);
+  assert.equal(intro.events.click,undefined);
+  intro.events.keydown({key:'Escape'});
+  assert.equal(intro.body.dataset.loadingState,'intro');
+  intro.controller.progress(1);intro.controller.ready(true);
+  intro.advance(600);
+  assert.equal(intro.panel.hidden,true);
+});
+
+test('native scrolling and Tab never leave the page or keyboard focus hidden behind a slow intro',()=>{
+  for(const key of ['scroll','Tab']){
+    const intro=openIntro();
+    intro.advance(225);
+    if(key==='scroll')intro.events.scroll();else intro.events.keydown({key});
+    assert.equal(intro.body.dataset.loadingState,'ready');
+    intro.advance(250);
+    assert.equal(intro.panel.hidden,true);
+    intro.controller.ready(true);intro.controller.progress(1);intro.advance(3000);
+    assert.equal(intro.events['tiratiti-intro-end'],1);
+  }
+});
+
 test('the intro opens the page within three seconds even if application scripts never run',()=>{
   const intro=openIntro({time:600});
   assert.equal(intro.panel.hidden,false);
@@ -79,17 +121,16 @@ test('the intro opens the page within three seconds even if application scripts 
 });
 
 test('direct links, history restoration and reduced motion skip the intro entirely',()=>{
-  for(const options of [{hash:'#parfums'},{type:'back_forward'},{reduce:true},{time:3100}]){
+  for(const options of [{hash:'#parfums'},{hash:'#nous-contacter'},{type:'back_forward'},{reduce:true},{time:3100}]){
     const intro=openIntro(options);
     assert.equal(intro.panel.hidden,true);assert.equal(intro.body.dataset.loadingState,'ready');
   }
 });
 
-test('skip, error and image fallback release the page without a complete video transfer',()=>{
-  for(const action of ['skip','error','images','reduce']){
+test('error, image fallback and reduced motion release the page without a complete video transfer',()=>{
+  for(const action of ['error','images','reduce']){
     const intro=openIntro(),f=arrive(390,true,'',false,false,{intro}),player=f.calls[0];
     assert.equal(intro.panel.hidden,false);
-    if(action==='skip')intro.events.click();
     if(action==='error')player.onError();
     if(action==='images'){player.onFallback();player.onReady({backend:'images'});}
     if(action==='reduce'){f.media.matches=true;f.events['reduce:change']();}
@@ -354,6 +395,8 @@ test('the full-screen intro uses the same opaque chocolate as the scene and Safa
   assert.match(read('redesign.css'),/--chocolate:\s*#2b1611/);
   const css=read('loading.css').match(/#brand-intro:not\(\[hidden\]\)\s*\{([^}]+)\}/)[1];
   assert.match(css,/background:\s*var\(--chocolate\)\s*;/);
+  assert.match(css,/color:\s*var\(--ivory\)/);
+  assert.match(read('loading.css'),/#brand-intro \.intro-track::after\s*\{[^}]*background:\s*var\(--blue\)/);
   assert.doesNotMatch(css,/gradient|#741820|#922a24/);
 });
 

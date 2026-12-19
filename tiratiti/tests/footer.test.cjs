@@ -25,6 +25,6 @@ for (const [file, home, top] of [['index.html', '', '#accueil'], ['revendeurs.ht
   });
   test(file + ' keeps the legal links and cookie controls before the final credit', () => {
     assert.deepEqual(links.slice(-3).map(([href]) => href), ['mentions-legales.html', 'confidentialite.html', 'cookies.html']);
-    assert.match(footer, /<button[^>]*data-privacy-open[^>]*>Gérer mes cookies<\/button>[\s\S]*© 2026 TIRATITI · Province de Liège/);
+    assert.match(footer, /<button[^>]*data-privacy-open[^>]*>Gérer mes cookies<\/button>[\s\S]*<p class="footer-credit">© 2026 TIRATITI<\/p>/);
   });
 }

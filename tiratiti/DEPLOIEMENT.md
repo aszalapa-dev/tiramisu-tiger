@@ -29,11 +29,13 @@ Conserver la configuration correspondant au projet existant. Le serveur `server.
 
 Pour afficher la carte Mapbox, configurer `MAPBOX_PUBLIC_TOKEN` avec un jeton public commençant par `pk.`. En local, cette valeur peut être placée dans `.env.local`. La construction produit `mapbox-config.js`, ignoré par Git. Ne jamais y mettre un jeton secret.
 
-Sans jeton public, le site conserve le lien de carte OpenStreetMap. L’accueil et l’animation fonctionnent sans cette variable. Les adresses des quatre magasins Carrefour restent visibles dans la liste.
+Sans jeton public, le site conserve le lien de carte OpenStreetMap. L’accueil et l’animation fonctionnent sans cette variable. Toutes les adresses restent visibles dans la liste.
 
 ## Fichiers publiés
 
-L’animation principale utilise 720 angles de rotation et 380 poses d’ouverture transparents, chargés progressivement. Le cadrage logique est de 800 × 950 pixels sur ordinateur et 512 × 608 sur téléphone. Les flux ajoutent une marge au-dessus pour le couvercle : leurs images mesurent 800 × 1900 et 512 × 1216, sans changer la taille affichée de la canette. Le navigateur choisit un seul profil à l’arrivée et la lecture démarre avant son téléchargement complet. Il utilise le flux H.264 indexé avec WebCodecs lorsque le décodage et le rendu GPU sont disponibles, sinon les 275 images WebP précédentes. Le flux mobile pèse 13,05 Mo, avec six images maximum à décoder par groupe, et celui pour ordinateur 32,20 Mo avec quatre images par groupe. Les fichiers statiques doivent accepter les requêtes HTTP Range ; le serveur local les prend également en charge. Aucun GLB ni moteur 3D n’est requis par cette version.
+L’accueil utilise 337 poses Blender. Sur téléphone compatible, le lecteur H.264 de `hero-dec01/` diffuse les fichiers du manifeste `assets/hero-hd-video/manifest-fluide.json`. Le build regroupe le flux léger en deux fichiers et intègre leur index à l’accueil. Les segments HD restent inchangés. Le lecteur WebP prend le relais sur les téléphones incompatibles et assure la rotation sur ordinateur. Aucun GLB ni moteur 3D supplémentaire n’est requis.
+
+Pour tester le chargement prioritaire, lancer `npm run build` puis `npm run preview`. Ouvrir la racine sans ancre dans une fenêtre étroite. Vérifier le départ du premier fichier léger et de la HD, puis du second fichier léger au plus tard une seconde après le premier. Défiler dès l’arrivée, s’arrêter, revenir en arrière et vérifier la netteté. Les fragments non groupés restent disponibles pour les anciens onglets.
 
 Après l’ajout d’un fichier utilisé par le site, ajouter son chemin à `public-files.json`, puis reconstruire. Le manifeste de l’animation contient une empreinte de révision pour éviter de réutiliser des images périmées dans le cache du navigateur.
 

@@ -24,7 +24,7 @@ const videoIndexPath='assets/hero-hd-video/manifest-fluide.json';
 const videoDir=path.posix.dirname(videoIndexPath);
 const digest=data=>createHash('sha256').update(data).digest('hex').slice(0,16);
 
-// Two parallel streaming requests cover all poses. Keep the original fragments
+// Two streaming requests cover all poses. Keep the original fragments
 // in dist too, so tabs with the previous manifest can still finish loading.
 function bundleLightStream(proxy) {
   const chunks=proxy.parts.map(({url,start,end})=>{

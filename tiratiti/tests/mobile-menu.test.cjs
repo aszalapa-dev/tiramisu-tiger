@@ -7,6 +7,23 @@ const vm = require('node:vm');
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const script = read('site-interactions.js');
 
+test('the flavor cards keep the biscuit labels without added weights or links', () => {
+  const cards = read('index.html').match(/id="parfums"[\s\S]*?<\/section>/)[0];
+  const labels = [...cards.matchAll(/class="card-top"><span>[^<]+<\/span><span>([^<]+)<\/span>/g)];
+  assert.deepEqual(labels.map(m => m[1]), ['BOUDOIRS', 'SPÉCULOS', 'PANE DI STELLE']);
+  assert.doesNotMatch(cards, /<a\s|\d+\s*g\b|€/i);
+});
+
+test('both contact buttons take visitors to the choice between retailers and events', () => {
+  const home = read('index.html');
+  for (const [html, prefix] of [[home, ''], [read('revendeurs.html'), './']]) {
+    assert.ok(html.includes('href="' + prefix + '#nous-contacter" aria-label="Nous contacter"'));
+  }
+  const choices = home.match(/id="nous-contacter"[\s\S]*?<\/section>/)[0];
+  assert.match(choices, /id="revendeurs"[\s\S]*href="revendeurs\.html#contact"/);
+  assert.match(choices, /id="evenements"[\s\S]*href="mailto:info@tiratiti\.be/);
+});
+
 // Use the markup the shared script actually emits for each page.
 function renderMenu(html, {shortcut = null, sections = [], IntersectionObserver} = {}) {
   const menu = { setAttribute() {}, addEventListener() {}, querySelectorAll: () => [] };

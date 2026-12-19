@@ -34,6 +34,27 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     onPreload(ratio);
   }
   const liteJobs=new Map();const LITE_KEY=10000,LITE_JOBS=2,HD_FAST=90;
+  // The two public bundles split the stream partway through the turn. A cold
+  // start needs contiguous bytes for the first swipe, plus the original HD pose.
+  const START_FRAMES=96;
+  let startEnd=0,priorityTimer=null;
+  function releasePriority(){
+    if(priorityTimer!==null)clearTimer(priorityTimer);
+    priorityTimer=null;
+  }
+  function prioritiseStart(){
+    if(!compact||!directScroll||pose.index!==0||proxy.parts.length!==2||!setTimer||!clearTimer)return;
+    const last=proxy.packets[START_FRAMES-1];
+    if(!last||last.offset+last.size>proxy.parts[0].end)return;
+    startEnd=last.offset+last.size;
+    // Let both requests run if the first barely moves. Even on a progressing
+    // transfer, reserve bandwidth for the beginning for at most one second.
+    const resume=()=>{priorityTimer=null;pump();};
+    priorityTimer=setTimer(()=>{
+      if(contains(video.bytes,Math.min(startEnd,video.bytes+32768)))priorityTimer=setTimer(resume,650);
+      else resume();
+    },350);
+  }
   const FRAME_MS=1000/60,STILL_MS=120;
   let hdDecodeLate=false;
   // Apres un mouvement, plus rien ne reveille pump() : il faut pourtant, doigt arrete, demander la HD et remplacer l'image legere.
@@ -76,6 +97,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     job.reader?.cancel()?.catch?.(()=>{});
   }
   function stopNetwork(){
+    releasePriority();
     for(const job of [streamJob,priorityJob,...partJobs.values(),...liteJobs.values()])if(job)stopJob(job);
     streamJob=null;priorityJob=null;partJobs.clear();liteJobs.clear();
   }
@@ -248,10 +270,16 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
     buffer.set(bytes,start);received.push([start,end]);received.sort((a,b)=>a[0]-b[0]);
     const merged=[];for(const range of received){const previous=merged.at(-1);if(previous&&range[0]<=previous[1])previous[1]=Math.max(previous[1],range[1]);else merged.push([...range]);}received=merged;
     if(contains(0,video.bytes))streamCompleted=true;
-    if(onPreload&&proxy&&!liteOff&&end>video.bytes){
-      // Only count the light portion of merged ranges, including out-of-order parts and overlapping retries.
-      const loaded=received.reduce((sum,[from,to])=>sum+Math.max(0,to-Math.max(from,video.bytes)),0);
-      reportPreload(loaded/proxy.bytes);
+    if(onPreload&&proxy&&!liteOff&&end>video.bytes&&preloadRatio<1){
+      if(startEnd){
+        // Only a prefix can be played from zero. The second half may finish first.
+        const prefix=received.find(([a,b])=>a<=video.bytes&&b>video.bytes);
+        if(prefix)reportPreload(Math.min(1,(prefix[1]-video.bytes)/(startEnd-video.bytes)));
+      }else{
+        // Other manifests still report distinct light bytes, including retries.
+        const loaded=received.reduce((sum,[from,to])=>sum+Math.max(0,to-Math.max(from,video.bytes)),0);
+        reportPreload(loaded/proxy.bytes);
+      }
     }
     pump();
   }
@@ -376,6 +404,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
   const liteDone=()=>contains(video.bytes,proxy.end);
   function disableLite(error){
     if(liteOff)return;liteOff=true;trace?.('lite:off',String(error?.message??error));
+    releasePriority();
     for(const job of liteJobs.values())stopJob(job);liteJobs.clear();
     if(batch?.lite){batch=null;cancelDecodeWatchdog();} // ne coupe pas le chien de garde d'un lot HD en vol
     if(pending?.lite){close(pending.frame);pending=null;}
@@ -398,11 +427,13 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
   }
   function requestLite(){
     if(!proxy||liteOff||!buffer)return;
+    if(liteStart===undefined)prioritiseStart();
+    if(priorityTimer!==null&&(pose.index!==0||contains(video.bytes,startEnd)))releasePriority();
     const live=()=>[...liteJobs.values()].filter(job=>!job.done).length;
     const here=proxy.partOf[pose.index]??0,step=travelDirection();
     const order=[...proxy.parts.keys()].sort((a,b)=>Math.abs(a-here)-Math.abs(b-here)||(step>0?b-a:a-b));
     for(const i of order){
-      if(live()>=LITE_JOBS)break;
+      if(live()>=(priorityTimer===null?LITE_JOBS:1))break;
       const part=proxy.parts[i],key=LITE_KEY+i;
       if(liteJobs.has(i)&&!liteJobs.get(i).done||contains(part.start,part.end))continue;
       if((partRetries.get(key)?.until??0)>now())continue;
@@ -415,7 +446,7 @@ export function createNativeVideoSequence({canvas,manifestUrl,onReady=()=>{},onE
           if(liteDone()){const ms=now()-liteStart;if(ms>0)liteMbps=proxy.bytes*8/ms/1000;trace?.('lite:done',Math.round(ms),Math.round(liteMbps));}})
         .catch(error=>{job.done=true;
           if(job.cancelled||disposed||failed||isAbort(error))return;
-          failPart(key,error,disableLite);})
+          releasePriority();failPart(key,error,disableLite);})
         .finally(()=>{if(liteJobs.get(i)===job)liteJobs.delete(i);pump();});
     }
   }

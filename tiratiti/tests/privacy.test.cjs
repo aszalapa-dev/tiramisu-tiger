@@ -20,54 +20,70 @@ function page({record,blocked=false,other={},legal=false,intro=false}={}){
   return {api:window.TiratitiPrivacy,storage,nodes,document,get reloads(){return reloads;},advance(delta){now+=delta;},storageEvent(value){emit(windowEvents,{type:'storage',key:KEY,newValue:value});},click(attribute){emit(events,{type:'click',preventDefault(){},target:{closest(){return {hasAttribute(k){return k===attribute;}};}}});}};
 }
 const record=(mapbox,extra={})=>JSON.stringify({version:VERSION,mapbox,savedAt:1800000000000,expiresAt:1800000000000+AGE,...extra});
-test('first visit immediately offers a choice without enabling Mapbox',()=>{
-  const p=page();assert.equal(p.api.has('mapbox'),false);assert.equal(p.storage.has(KEY),false);assert.equal(p.nodes[0].hidden,true);
-  assert.equal(p.nodes[1].open,true);assert.doesNotMatch(p.nodes[1].innerHTML,/type="checkbox"/);
-});
-test('the first-visit map choice follows a visible intro and never enables the map by itself',()=>{
-  const p=page({intro:true});
-  assert.equal(p.nodes[0].hidden,true);
-  assert.equal(p.nodes[1].open,false);
-  assert.equal(p.api.has('mapbox'),false);
-  p.document.dispatchEvent({type:'tiratiti-intro-end'});
-  assert.equal(p.nodes[1].open,true);
-  assert.equal(p.api.has('mapbox'),false);
-  assert.equal(p.storage.has(KEY),false);
+test('all pages start without a banner, dialog or stored decision, even after the intro',()=>{
+  for (const options of [{}, {intro:true}, {legal:true}]) {
+    const p=page(options);
+    assert.deepEqual(p.nodes.map(n=>n.tag),['dialog']);
+    assert.equal(p.nodes[0].open,false);
+    p.document.dispatchEvent({type:'tiratiti-intro-end'});
+    assert.equal(p.nodes[0].open,false);
+    assert.equal(p.api.has('mapbox'),false);
+    assert.equal(p.storage.has(KEY),false);
+  }
   const other=page({intro:true});
   other.storageEvent(record(false));
   other.document.dispatchEvent({type:'tiratiti-intro-end'});
-  assert.equal(other.nodes[1].open,false,'A decision taken in another tab is respected');
+  assert.equal(other.nodes[0].open,false);
+  assert.equal(other.api.has('mapbox'),false);
 });
-test('refuse and accept both save an explicit choice for no more than 180 days',()=>{
-  for(const allowed of [false,true]){const p=page();p.click(allowed?'data-privacy-accept':'data-privacy-refuse');const saved=JSON.parse(p.storage.get(KEY));assert.equal(saved.mapbox,allowed);assert.equal(saved.expiresAt-saved.savedAt,AGE);assert.equal(p.api.has('mapbox'),allowed);assert.equal(p.nodes[0].hidden,true);}
-});
-test('a single explicit action enables or refuses the map from the arrival dialog',()=>{
-  for(const allowed of [true,false]){
-    const p=page();assert.equal(p.nodes[1].open,true);
+test('map and footer offer the same explicit choices, saved for at most 180 days',()=>{
+  for(const allowed of [false,true]){
+    const p=page();
+    p.api.open();
+    assert.equal(p.nodes[0].open,true);
+    assert.equal(p.api.has('mapbox'),false);
+    assert.doesNotMatch(p.nodes[0].innerHTML,/type="checkbox"/);
     p.click(allowed?'data-privacy-accept':'data-privacy-refuse');
-    assert.equal(p.api.has('mapbox'),allowed);assert.equal(p.nodes[1].open,false);assert.equal(p.nodes[0].hidden,true);
-    p.api.open();assert.equal(p.nodes[1].open,true);assert.equal(p.api.has('mapbox'),allowed);
+    const saved=JSON.parse(p.storage.get(KEY));
+    assert.equal(saved.mapbox,allowed);
+    assert.equal(saved.expiresAt-saved.savedAt,AGE);
+    assert.equal(p.api.has('mapbox'),allowed);
+    assert.equal(p.nodes[0].open,false);
+    p.click('data-privacy-open');
+    assert.equal(p.nodes[0].open,true);
+    assert.equal(p.api.has('mapbox'),allowed);
   }
 });
-
-test('legal pages stay readable before consent, and closing the dialog only postpones the choice',()=>{
-  const legal=page({legal:true});assert.equal(legal.nodes[1].open,false);assert.equal(legal.nodes[0].hidden,false);
-  const p=page();p.click('data-privacy-close');assert.equal(p.nodes[1].open,false);assert.equal(p.nodes[0].hidden,false);
-  assert.equal(p.storage.has(KEY),false);assert.equal(p.api.has('mapbox'),false);
-  p.api.open();p.nodes[1].close();assert.equal(p.nodes[0].hidden,false);assert.equal(p.storage.has(KEY),false);
+test('deferring a choice does not prompt again and restores focus',()=>{
+  const p=page();
+  let focus='';
+  const button={focus(){focus='button';}};
+  p.api.open(button);p.click('data-privacy-close');
+  assert.equal(focus,'button');
+  assert.equal(p.nodes[0].open,false);
+  assert.equal(p.storage.has(KEY),false);
+  assert.equal(p.api.has('mapbox'),false);
+  p.api.open(button);p.nodes[0].close();
+  assert.equal(p.storage.has(KEY),false);
+  p.document.getElementById=id=>id==='dealer-map'?{focus(){focus='map';}}:null;
+  let trigger;
+  p.document.addEventListener('tiratiti-privacy-change',e=>{trigger=e.detail.trigger;});
+  p.api.open(button);button.disabled=true;p.api.save(true);
+  assert.equal(trigger,button);
+  assert.equal(focus,'map');
+  p.storageEvent(record(false));assert.equal(trigger,undefined);
 });
-
 test('closing preferences never grants consent or changes an existing decision',()=>{
   const p=page();p.api.open();p.click('data-privacy-close');assert.equal(p.storage.has(KEY),false);assert.equal(p.api.has('mapbox'),false);
   const accepted=page({record:record(true)});accepted.api.open();accepted.click('data-privacy-close');assert.equal(accepted.api.has('mapbox'),true);
 });
 test('expired, malformed, altered lifetime, future and older-version preferences are rejected',()=>{
   for(const value of ['bad',record(true,{version:'old'}),record(true,{expiresAt:1800000000000}),record(true,{expiresAt:1800000000000+AGE+1}),record(true,{savedAt:1800000000001}),JSON.stringify({mapbox:true})]){
-    const p=page({record:value,other:{'mapbox.eventData:test':'demo'}});assert.equal(p.api.has('mapbox'),false);assert.equal(p.nodes[1].open,true);assert.equal(p.storage.has('mapbox.eventData:test'),false);assert.equal(p.storage.has(KEY),false);
+    const p=page({record:value,other:{'mapbox.eventData:test':'demo'}});assert.equal(p.api.has('mapbox'),false);assert.equal(p.nodes[0].open,false);assert.equal(p.storage.has('mapbox.eventData:test'),false);assert.equal(p.storage.has(KEY),false);
   }
 });
 test('stored acceptance and refusal survive a new page without changing the expiry',()=>{
-  for(const allowed of [true,false]){const raw=record(allowed),p=page({record:raw});assert.equal(p.api.has('mapbox'),allowed);assert.equal(p.nodes[0].hidden,true);assert.equal(p.nodes[1].open,false);assert.equal(p.storage.get(KEY),raw);}
+  for(const allowed of [true,false]){const raw=record(allowed),p=page({record:raw});assert.equal(p.api.has('mapbox'),allowed);assert.equal(p.nodes[0].open,false);assert.equal(p.storage.get(KEY),raw);}
 });
 test('blocked browser storage still respects the explicit in-memory decision',()=>{
   const p=page({blocked:true});p.api.save(true);assert.equal(p.api.has('mapbox'),true);p.api.save(false);assert.equal(p.api.has('mapbox'),false);assert.equal(p.storage.has(KEY),false);
@@ -77,8 +93,8 @@ test('withdrawal clears only Mapbox identifiers and reloads only if its software
   p.api.markExternalStarted('mapbox');p.api.save(false);assert.equal(p.reloads,1);assert.equal(p.storage.get('other-app'),'keep');assert.equal([...p.storage.keys()].filter(k=>k.startsWith('mapbox.eventData')).length,0);assert.equal(JSON.parse(p.storage.get(KEY)).mapbox,false);
   const fresh=page();fresh.api.save(false);assert.equal(fresh.reloads,0);
 });
-test('consent expiry revokes a running service and requests a fresh choice',()=>{
-  const p=page({record:record(true)});p.api.markExternalStarted('mapbox');p.advance(AGE+1);assert.equal(p.api.has('mapbox'),false);assert.equal(p.reloads,1);assert.equal(p.storage.has(KEY),false);assert.equal(p.nodes[0].hidden,false);
+test('consent expiry revokes a running service without interrupting the visit',()=>{
+  const p=page({record:record(true)});p.api.markExternalStarted('mapbox');p.advance(AGE+1);assert.equal(p.api.has('mapbox'),false);assert.equal(p.reloads,1);assert.equal(p.storage.has(KEY),false);assert.equal(p.nodes[0].open,false);
 });
 test('withdrawal in another tab is applied to the currently running service',()=>{
   const p=page({record:record(true)});p.api.markExternalStarted('mapbox');p.storageEvent(record(false));assert.equal(p.api.has('mapbox'),false);assert.equal(p.reloads,1);
@@ -91,6 +107,16 @@ test('public pages have working legal destinations and no remotely loaded Google
     for(const href of ['mentions-legales.html','confidentialite.html','cookies.html'])assert.ok(html.includes('href="'+href+'"'));
     assert.match(html,/data-privacy-open/);assert.match(html,/privacy\.js/);assert.doesNotMatch(html,/<(?:script|link)[^>]*(?:fonts\.googleapis|fonts\.gstatic|api\.mapbox)/);
   }
+});
+test('information pages share the same date and footer format and describe the on-demand choice',()=>{
+  const read=name=>fs.readFileSync(path.resolve(__dirname,'..',name),'utf8');
+  for (const file of ['mentions-legales.html','confidentialite.html','cookies.html']){
+    const html=read(file);
+    assert.match(html,/class="legal-date">Mis à jour le \d+ \S+ \d{4}</);
+    assert.match(html,/<footer><p>© 2026 TIRATITI<\/p>/);
+  }
+  assert.match(read('cookies.html'),/« Afficher la carte » dans la rubrique « Où nous trouver »/);
+  assert.doesNotMatch(read('cookies.html'),/première visite|une bannière/);
 });
 test('dealer contact requires an explicit submission and never opens a mail app or saves fields locally', () => {
   const root = path.resolve(__dirname, '..');

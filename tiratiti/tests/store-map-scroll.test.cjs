@@ -11,7 +11,7 @@ function page({width=390,coarse=true,economical=false,consent=true,missingPrivac
   let clock=0,nextTimer=0,opened=0,marked=0,checks=0;
   const listen=(map,name,callback)=>{if(!map.has(name))map.set(name,new Set());map.get(name).add(callback);};
   const unlisten=(map,name,callback)=>map.get(name)?.delete(callback);
-  const fire=(map,name)=>{for(const callback of [...map.get(name)||[]])callback();};
+  const fire=(map,name,event)=>{for(const callback of [...map.get(name)||[]])callback(event);};
   function element(tag='div'){
     const events=new Map();
     return {tag,children:[],attributes:new Map(),disabled:false,
@@ -35,7 +35,8 @@ function page({width=390,coarse=true,economical=false,consent=true,missingPrivac
     observe(target){this.targets.add(target);}disconnect(){this.targets.clear();}
   }
   const window={TIRATITI_MAPBOX_TOKEN:'pk.test-browser-token',IntersectionObserver};
-  if(!missingPrivacy)window.TiratitiPrivacy={has:()=>consent,open:()=>{opened++;},markExternalStarted:()=>{marked++;}};
+  let trigger;
+  if(!missingPrivacy)window.TiratitiPrivacy={has:()=>consent,open:button=>{opened++;trigger=button;},markExternalStarted:()=>{marked++;}};
   const context={window,document,IntersectionObserver,innerWidth:width,
     navigator:{connection:{saveData:economical,effectiveType:economical?'2g':'4g'}},
     matchMedia:query=>({matches:query.includes('pointer')?coarse:false}),
@@ -47,7 +48,8 @@ function page({width=390,coarse=true,economical=false,consent=true,missingPrivac
   vm.runInNewContext(source,context,{filename:'store-map.js'});
   return {map,head,timers,
     get opened(){return opened;},get marked(){return marked;},get checks(){return checks;},
-    consent(value){consent=value;fire(documentEvents,'tiratiti-privacy-change');},
+    dismiss(){trigger=undefined;},
+    consent(value){consent=value;fire(documentEvents,'tiratiti-privacy-change',{detail:{trigger}});trigger=undefined;},
     finishSDK(){window.mapboxgl={supported(){checks++;return false;}};head.children.forEach(e=>e.fire('load'));},
     enter(isIntersecting){for(const observer of observers)if(observer.targets.has(map))observer.callback([{target:map,isIntersecting}]);},
     scroll(){fire(windowEvents,'scroll');},
@@ -107,6 +109,12 @@ test('consent granted while already near the map retains the quiet scroll delay'
 });
 test('accepting after an explicit map request starts it without requiring an observer',()=>{
   const p=page({consent:false,economical:true});p.click();assert.equal(p.opened,1);assert.equal(p.head.children.length,0);p.consent(true);assert.equal(p.scripts().length,1);
+});
+test('a postponed request cannot override data saving after a later preference change',()=>{
+  const p=page({consent:false,economical:true});
+  p.click();p.dismiss();p.consent(true);p.advance(1000);
+  assert.equal(p.head.children.length,0);
+  p.click();assert.equal(p.scripts().length,1);
 });
 test('withdrawal cancels scheduled loading before any external request',()=>{
   const p=page();p.enter(true);p.advance(100);p.consent(false);p.advance(1000);assert.equal(p.head.children.length,0);

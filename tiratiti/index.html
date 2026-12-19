@@ -8,28 +8,28 @@
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-tiratiti14.png?v=mascotte-25">
 <link rel="preload" as="image" href="assets/logo-tiratiti-r.webp" fetchpriority="high">
 <link rel="preload" as="image" href="assets/hero-hd/poster.webp?v=5d486ba3adc719fc" fetchpriority="high">
-<link rel="modulepreload" href="loading.js?v=sharp-16">
+<link rel="modulepreload" href="loading.js?v=start-17">
 <link rel="modulepreload" href="interface.js?v=atelier-mobile-16">
 <link rel="modulepreload" href="hero-dec01/hero-motion.js?v=gesture-rim">
 <link rel="modulepreload" href="hero-dec01/hero-detail.js?v=sharp-16">
 <link rel="modulepreload" href="hero-dec01/sequence-assets.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/sequence-framing.js?v=delivery-dec03">
 <link rel="modulepreload" href="hero-dec01/sequence-timeline.js?v=delivery-dec03">
-<link rel="modulepreload" href="hero-dec01/sequence-playback.js?v=sharp-16">
+<link rel="modulepreload" href="hero-dec01/sequence-playback.js?v=start-17">
 <link rel="modulepreload" href="hero-dec01/scroll-playhead.js?v=delivery-dec03">
-<link rel="modulepreload" href="hero-dec01/rendered-sequence.js?v=sharp-16">
-<link rel="modulepreload" href="hero-dec01/native-video-sequence.js?v=sharp-16">
+<link rel="modulepreload" href="hero-dec01/rendered-sequence.js?v=start-17">
+<link rel="modulepreload" href="hero-dec01/native-video-sequence.js?v=start-17">
 <link rel="preload" as="font" href="assets/fonts/InterTight-Black.woff2" type="font/woff2" crossorigin>
 
 
 <link rel="stylesheet" href="redesign.css?v=contacts-brique-15px"><link rel="stylesheet" href="site-interactions.css?v=menu-16">
-<link rel="stylesheet" href="loading.css?v=safari-scroll-16">
+<link rel="stylesheet" href="loading.css?v=signature-auto">
 <link rel="stylesheet" href="home-map.css?v=compact-stores">
-<script defer src="privacy.js?v=intro-16"></script>
+<script defer src="privacy.js?v=carte-sur-demande"></script>
 <script defer src="mapbox-config.js?v=mapbox-08"></script>
-<script defer src="store-map.js?v=pizza-roma-esneux"></script>
+<script defer src="store-map.js?v=carte-sur-demande"></script>
 <link rel="stylesheet" href="button-type.css?v=compact-mobile-header">
-<link rel="stylesheet" href="local-fonts.css?v=legal-14"><link rel="stylesheet" href="legal.css?v=map-choice-29">
+<link rel="stylesheet" href="local-fonts.css?v=legal-14"><link rel="stylesheet" href="legal.css?v=carte-sur-demande">
 </head>
 <body>
 <div id="brand-intro" hidden>
@@ -37,7 +37,6 @@
     <img src="assets/logo-tiratiti-r.webp" width="768" height="576" alt="Tiratiti" fetchpriority="high">
     <div class="intro-track" role="progressbar" aria-label="Préparation de l’animation" aria-valuemin="0" aria-valuemax="100"></div>
   </div>
-  <button type="button" aria-label="Passer l’introduction">Passer <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h16m-6-6 6 6-6 6"/></svg></button>
 </div>
 <script id="intro-controller">
 // Independent of the modules and the network. With scripting off the panel stays hidden.
@@ -45,13 +44,14 @@
   const panel = document.getElementById('brand-intro');
   const body = document.body;
   const navigation = performance.getEntriesByType?.('navigation')[0]?.type;
-  const deadline = 2750 - performance.now();
+  const started = performance.now();
+  const deadline = 2750 - started;
+  const instant = 180; // ms before the logo starts to appear in loading.css
   body.dataset.loadingState = 'ready';
   if (deadline < 350 || location.hash || scrollY > 0 || navigation === 'back_forward' ||
       matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const bar = panel.querySelector('[role="progressbar"]');
-  const skip = panel.querySelector('button');
   let closed = false, firstFrame = false, received = 0, displayed = 0, release;
   const timeout = setTimeout(finish, deadline);
   function finish() {
@@ -64,13 +64,15 @@
     removeEventListener('pagehide', finish);
     body.dataset.loadingState = 'ready';
     panel.inert = true;
+    const fade = performance.now() - started < instant ? 0 : 245;
     setTimeout(() => {
       panel.hidden = true;
       document.dispatchEvent(new Event('tiratiti-intro-end'));
-    }, 245);
+    }, fade);
   }
   function onKey(event) {
-    if (event.key === 'Escape' || event.key === 'Tab') finish();
+    // Keep keyboard focus visible when the visitor starts navigating.
+    if (event.key === 'Tab') finish();
   }
   function update() {
     if (closed) return;
@@ -82,8 +84,11 @@
       bar.setAttribute('aria-valuenow', percent);
     }
     if (percent === 100 && !release) {
-      const minimum = navigation === 'reload' ? 0 : 620;
-      release = setTimeout(finish, Math.max(0, minimum - performance.now()));
+      // A warm cache can have both the first paint and the turn ready before
+      // the signature appears. Only hold an intro that is already visible.
+      const elapsed = performance.now() - started;
+      const minimum = navigation === 'reload' || elapsed < instant ? 0 : 620;
+      release = setTimeout(finish, Math.max(0, minimum - elapsed));
     }
   }
   window.TiratitiLoading = {
@@ -108,7 +113,6 @@
     },
     finish
   };
-  skip.addEventListener('click', finish);
   addEventListener('keydown', onKey);
   addEventListener('scroll', finish, { passive: true });
   addEventListener('pagehide', finish);
@@ -146,7 +150,7 @@
 </defs></svg>
 <a class="skip" href="#histoire">Aller au contenu</a>
 <header class="header">
-<nav class="desktop-nav" aria-label="Navigation principale"><a href="#histoire">L'histoire</a><a href="#parfums">Les goûts</a><a href="#ou-nous-trouver">Où nous trouver</a></nav>
+<nav class="desktop-nav" aria-label="Navigation principale"><a href="#histoire">L’histoire</a><a href="#parfums">Les goûts</a><a href="#ou-nous-trouver">Où nous trouver</a></nav>
 <button class="menu-button" data-menu-toggle aria-label="Ouvrir le menu" aria-haspopup="dialog">Menu <span>☰</span></button>
 <a class="wordmark" href="#accueil" aria-label="Tiratiti, accueil"><img src="assets/logo-tiratiti-r.webp" alt="Tiratiti" width="768" height="576"></a>
 <div class="header-actions"><a class="nav-cta contact-cta" href="#nous-contacter" aria-label="Nous contacter">Nous contacter </a></div>
@@ -239,7 +243,7 @@
   <div class="card-copy"><div class="card-top"><span>LE CHOCOLATÉ</span><span>PANE DI STELLE</span></div><h3>Le Spécial</h3><p>Des biscuits Pane di Stelle au cacao. Pour ceux qui ont un faible pour le chocolat.</p></div>
 </article>
 </div></section>
-<section class="home-map" id="ou-nous-trouver" aria-labelledby="map-title"><h2 id="map-title">Où nous trouver</h2><div class="map-panel"><div class="dealer-layout"><aside class="dealer-sidebar" aria-labelledby="dealer-list-title"><div class="dealer-list-heading"><h3 id="dealer-list-title">Nos points de vente</h3><p>Retrouvez Tiratiti en province de Liège.</p></div><div class="dealer-list" id="dealer-list" data-native-scroll tabindex="0" aria-label="Liste des points de vente Tiratiti"></div></aside><div class="map-frame" id="map-frame"><div class="map-badge">5 points de vente</div><div class="map-tools"><button id="reset-map" type="button" aria-label="Voir tous les points de vente" title="Voir tous les points de vente" hidden>⌖</button><button id="expand-map" type="button" aria-label="Agrandir la carte" aria-pressed="false" title="Agrandir la carte" hidden>⛶</button></div><div id="dealer-map" aria-label="Carte des points de vente Tiratiti autour de Liège"><p class="map-loading">La carte Mapbox nécessite votre accord. Les informations et le lien OpenStreetMap restent disponibles.</p></div></div></div><p class="map-notice" id="map-notice" role="status">Les disponibilités peuvent varier selon le point de vente.</p><a class="external-map" href="https://www.openstreetmap.org/#map=12/50.594/5.5758" target="_blank" rel="noopener">Ouvrir dans OpenStreetMap</a></div></section>
+<section class="home-map" id="ou-nous-trouver" aria-labelledby="map-title"><h2 id="map-title">Où nous trouver</h2><div class="map-panel"><div class="dealer-layout"><aside class="dealer-sidebar" aria-labelledby="dealer-list-title"><div class="dealer-list-heading"><h3 id="dealer-list-title">Nos points de vente</h3><p>Retrouvez Tiratiti en province de Liège.</p></div><div class="dealer-list" id="dealer-list" data-native-scroll tabindex="0" aria-label="Liste des points de vente Tiratiti"></div></aside><div class="map-frame" id="map-frame"><div class="map-badge">5 points de vente</div><div class="map-tools"><button id="reset-map" type="button" aria-label="Voir tous les points de vente" title="Voir tous les points de vente" hidden>⌖</button><button id="expand-map" type="button" aria-label="Agrandir la carte" aria-pressed="false" title="Agrandir la carte" hidden>⛶</button></div><div id="dealer-map" tabindex="-1" aria-label="Carte des points de vente Tiratiti autour de Liège"><p class="map-loading">La carte Mapbox nécessite votre accord. Les informations et le lien OpenStreetMap restent disponibles.</p></div></div></div><p class="map-notice" id="map-notice" role="status">Les disponibilités peuvent varier selon le point de vente.</p><a class="external-map" href="https://www.openstreetmap.org/#map=12/50.594/5.5758" target="_blank" rel="noopener">Ouvrir dans OpenStreetMap</a></div></section>
 <section class="professional section" id="nous-contacter" aria-label="Tiratiti pour les professionnels et vos événements">
   <article id="revendeurs">
     <p class="eyebrow">POUR LES REVENDEURS</p>
@@ -277,8 +281,8 @@
     <button type="button" data-privacy-open>Gérer mes cookies</button>
   </nav>
   <noscript><p>JavaScript est désactivé : la carte externe reste bloquée. Pour supprimer vos préférences, utilisez les réglages de votre navigateur.</p></noscript>
-  <p class="footer-credit">© 2026 TIRATITI · Province de Liège</p>
+  <p class="footer-credit">© 2026 TIRATITI</p>
 </footer>
 <aside class="floating-actions" aria-label="Accès rapides"><a href="#ou-nous-trouver" aria-label="Trouver nos revendeurs"><svg class="icon" aria-hidden="true"><use href="#icon-location"/></svg></a></aside>
-<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=atelier-mobile-16"></script><script src="site-interactions.js?v=contacts-16" defer></script><script type="module" src="loading.js?v=sharp-16"></script>
+<script src="smooth-scroll.js?v=uniform-scroll-08" defer></script><script type="module" src="interface.js?v=atelier-mobile-16"></script><script src="site-interactions.js?v=contacts-16" defer></script><script type="module" src="loading.js?v=start-17"></script>
 <script src="heading-scroll.js?v=contacts-16" defer></script></body></html>

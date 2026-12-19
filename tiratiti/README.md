@@ -2,7 +2,11 @@
 
 Site de présentation du tiramisu artisanal Tiratiti : histoire, trois goûts, carte des commerces et page professionnelle.
 
-## Animation Blender — 31 octobre 2026
+## Démarrage de l’accueil
+
+La version publiée se teste avec `npm run build` puis `npm run preview`. Le serveur source ne regroupe pas les fragments vidéo. Le lecteur mobile privilégie les 96 premières poses consécutives du flux léger et la première image HD. Sur ordinateur, il prépare six images consécutives dans le cache existant. L’introduction s’efface dès que la réserve et le premier rendu sont prêts, après une courte apparition du logo si nécessaire. Au premier défilement ou après 2,75 s maximum depuis la navigation, la page s’ouvre même si le réseau tarde. Le fondu dure ensuite 245 ms au maximum.
+
+## Historique de l’animation Blender — 31 octobre 2026
 
 La canette utilise les matériaux, la caméra et les éclairages Blender d’origine. L’accueil privilégie un flux H.264 indexé : WebCodecs décode au maximum six poses par groupe sur téléphone, quatre sur ordinateur, puis un shader WebGL restitue la transparence à partir du masque placé à côté des couleurs prémultipliées. Aucun modèle GLB, Three.js ou décodeur Draco n’est chargé.
 
@@ -19,7 +23,7 @@ La canette utilise les matériaux, la caméra et les éclairages Blender d’ori
 
 Les poses ne sont pas mélangées : aucun fondu entre deux angles ne brouille l’étiquette. Le masque vidéo est légèrement compressé ; les photos et les WebP d’origine restent disponibles en repli. Les sources 3D sont exclues du dossier publié.
 
-## Rendu Blender à 120 images/s — 1er novembre 2026
+## Historique du rendu Blender à 120 images/s — 1er novembre 2026
 
 Le [master MP4 à 120 images/s](assets/rendered-120fps/Tiratiti_Classique_120fps.mp4?v=c8ae0397fda10d48) est disponible séparément, avec ses [données de vérification](assets/rendered-120fps/render-info.json?v=c8ae0397fda10d48). Il contient 4 400 images natives : 2 880 pour la rotation et 1 520 pour l’ouverture, soit 36,667 secondes et 21,75 Mo. Le fond brun et le cadrage constant servent au visionnage ; la marge haute conserve le couvercle pendant son départ vertical. Le compositing restaure l’opacité du cacao pour garder son grain RGB Blender, avec une compression CRF18 ; le verre et le contour restent intacts.
 
@@ -43,18 +47,16 @@ Sous PowerShell, `npm.cmd` peut être utilisé à la place de `npm`.
 - `index.html`, `redesign.css`, `loading.css` : page principale et adaptation mobile.
 - `interface.js`, `smooth-scroll.js`, `heading-scroll.js` : défilement et textes.
 - `loading.js` : démarrage automatique, secours photo et fiches produit.
-- `sequence-playback.js`, `native-video-sequence.js`, `scroll-playhead.js` : sélection du lecteur, décodage vidéo/GPU et suivi visuel.
-- `rendered-sequence.js` : lecteur WebP de compatibilité et fiches produit.
-- `sequence-timeline.js` : nombre de tours défini par le manifeste, ouverture et compensation de taille.
-- `assets/rendered-video-mobile/`, `assets/rendered-video-desktop/` : flux vidéo et index versionnés.
+- `hero-dec01/` contient les lecteurs vidéo et WebP, le cadrage et la chronologie de la canette.
+- `assets/hero-hd-video/`, `assets/hero-hd/` et `assets/hero-hd-sd/` contiennent les flux et les images de l’accueil.
 - `assets/rendered-one-turn/` : images et manifeste du repli ordinateur.
 - `assets/rendered-one-turn-mobile/` : mêmes poses et matériaux, adaptées au téléphone.
-- `home-map.css`, `store-map.js` : carte et liste des commerces ; la carte attend l’approche de sa section.
+- `home-map.css`, `store-map.js` et `privacy.js` gèrent la liste des commerces et la carte. La fenêtre de choix s’ouvre uniquement via « Afficher la carte » ou « Gérer mes cookies ». L’introduction ne la déclenche pas.
 - `revendeurs.html`, `revendeurs.css`, `revendeurs.js` : page professionnelle, avec navigation et pied de page communs.
 - `tests/` : tests automatisés, exclus du site publié.
 - `public-files.json`, `build.cjs` : liste explicite des fichiers publiés et préparation de `dist`.
 
-Les polices du premier écran et les visuels sont locaux. Les polices complémentaires viennent de Google Fonts ; la carte utilise Mapbox lorsqu’un jeton public est configuré. La carte affiche les quatre magasins Carrefour livrés par Tiratiti. Aucun service de paiement n’est configuré.
+Les polices et les visuels sont locaux. La liste des points de vente reste accessible sans la carte. Mapbox ne se charge qu’avec l’accord du visiteur et un jeton public configuré. Aucun service de paiement n’est configuré.
 
 Le formulaire « Devenir revendeur » transmet les demandes à `info@tiratiti.be` via Web3Forms. Le visiteur reste sur la page et peut réessayer sans tout ressaisir si l’envoi échoue. Le lien pour les événements ouvre toujours sa messagerie.
 

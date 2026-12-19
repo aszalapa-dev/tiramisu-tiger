@@ -1,5 +1,5 @@
-import {createRenderedSequence as createImageSequence} from './rendered-sequence.js?v=sharp-16';
-import {createNativeVideoSequence} from './native-video-sequence.js?v=sharp-16';
+import {createRenderedSequence as createImageSequence} from './rendered-sequence.js?v=start-17';
+import {createNativeVideoSequence} from './native-video-sequence.js?v=start-17';
 
 // Use the original Blender images when a decoder or renderer is unavailable.
 export function createRenderedSequence(options,environment={}){
