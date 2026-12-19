@@ -22,8 +22,8 @@
 <link rel="preload" as="font" href="assets/fonts/InterTight-Black.woff2" type="font/woff2" crossorigin>
 
 
-<link rel="stylesheet" href="redesign.css?v=grammages"><link rel="stylesheet" href="site-interactions.css?v=menu-16">
-<link rel="stylesheet" href="loading.css?v=signature-bleue">
+<link rel="stylesheet" href="redesign.css?v=contacts-brique-15px"><link rel="stylesheet" href="site-interactions.css?v=menu-16">
+<link rel="stylesheet" href="loading.css?v=signature-auto">
 <link rel="stylesheet" href="home-map.css?v=compact-stores">
 <script defer src="privacy.js?v=carte-sur-demande"></script>
 <script defer src="mapbox-config.js?v=mapbox-08"></script>
@@ -37,7 +37,6 @@
     <img src="assets/logo-tiratiti-r.webp" width="768" height="576" alt="Tiratiti" fetchpriority="high">
     <div class="intro-track" role="progressbar" aria-label="Préparation de l’animation" aria-valuemin="0" aria-valuemax="100"></div>
   </div>
-  <button type="button" aria-label="Passer l’introduction">Passer <svg width="20" height="16" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 8h16m-6-6 6 6-6 6"/></svg></button>
 </div>
 <script id="intro-controller">
 // Independent of the modules and the network. With scripting off the panel stays hidden.
@@ -53,7 +52,6 @@
       matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const bar = panel.querySelector('[role="progressbar"]');
-  const skip = panel.querySelector('button');
   let closed = false, firstFrame = false, received = 0, displayed = 0, release;
   const timeout = setTimeout(finish, deadline);
   function finish() {
@@ -73,7 +71,8 @@
     }, fade);
   }
   function onKey(event) {
-    if (event.key === 'Escape' || event.key === 'Tab') finish();
+    // Keep keyboard focus visible when the visitor starts navigating.
+    if (event.key === 'Tab') finish();
   }
   function update() {
     if (closed) return;
@@ -114,7 +113,6 @@
     },
     finish
   };
-  skip.addEventListener('click', finish);
   addEventListener('keydown', onKey);
   addEventListener('scroll', finish, { passive: true });
   addEventListener('pagehide', finish);
@@ -234,15 +232,15 @@
 <section class="flavors section grain" id="parfums" aria-labelledby="flavors-title"><div class="section-heading"><h2 id="flavors-title" data-reveal>À CHACUN<br>SON PETIT FAIBLE</h2><p>Trois goûts. Une même crème au mascarpone.</p></div><div class="flavor-grid">
 <article class="flavor-card classique">
   <div class="card-art"><img class="product-packshot" src="assets/photos/canette-studio-classique.webp?v=details-16" alt="Tiramisu Tiratiti Le Classique" width="1050" height="1260" loading="lazy" decoding="async"></div>
-  <div class="card-copy"><div class="card-top"><span>L’ORIGINAL</span><span>BOUDOIRS · <strong>110 g</strong></span></div><h3>Le Classique</h3><p>Des boudoirs imbibés de café et un voile de cacao. Celui avec lequel tout a commencé.</p></div>
+  <div class="card-copy"><div class="card-top"><span>L’ORIGINAL</span><span>BOUDOIRS</span></div><h3>Le Classique</h3><p>Des boudoirs imbibés de café et un voile de cacao. Celui avec lequel tout a commencé.</p></div>
 </article>
 <article class="flavor-card speculoos">
   <div class="card-art"><img class="product-packshot" src="assets/photos/canette-studio-speculos.webp?v=biscuit-photo-2343" alt="Tiramisu Tiratiti Le Spéculos" width="1050" height="1260" loading="lazy" decoding="async"></div>
-  <div class="card-copy"><div class="card-top"><span>LE BELGE</span><span>SPÉCULOS · <strong>135 g</strong></span></div><h3>Le Spéculos</h3><p>Du spéculos entre les couches de crème. L’accent belge lui va bien.</p></div>
+  <div class="card-copy"><div class="card-top"><span>LE BELGE</span><span>SPÉCULOS</span></div><h3>Le Spéculos</h3><p>Du spéculos entre les couches de crème. L’accent belge lui va bien.</p></div>
 </article>
 <article class="flavor-card special">
   <div class="card-art"><img class="product-packshot" src="assets/photos/canette-studio-special.webp?v=trio-aligne" alt="Tiramisu Tiratiti Le Spécial" width="1050" height="1260" loading="lazy" decoding="async"></div>
-  <div class="card-copy"><div class="card-top"><span>LE CHOCOLATÉ</span><span>PANE DI STELLE · <strong>120 g</strong></span></div><h3>Le Spécial</h3><p>Des biscuits Pane di Stelle au cacao. Pour ceux qui ont un faible pour le chocolat.</p></div>
+  <div class="card-copy"><div class="card-top"><span>LE CHOCOLATÉ</span><span>PANE DI STELLE</span></div><h3>Le Spécial</h3><p>Des biscuits Pane di Stelle au cacao. Pour ceux qui ont un faible pour le chocolat.</p></div>
 </article>
 </div></section>
 <section class="home-map" id="ou-nous-trouver" aria-labelledby="map-title"><h2 id="map-title">Où nous trouver</h2><div class="map-panel"><div class="dealer-layout"><aside class="dealer-sidebar" aria-labelledby="dealer-list-title"><div class="dealer-list-heading"><h3 id="dealer-list-title">Nos points de vente</h3><p>Retrouvez Tiratiti en province de Liège.</p></div><div class="dealer-list" id="dealer-list" data-native-scroll tabindex="0" aria-label="Liste des points de vente Tiratiti"></div></aside><div class="map-frame" id="map-frame"><div class="map-badge">5 points de vente</div><div class="map-tools"><button id="reset-map" type="button" aria-label="Voir tous les points de vente" title="Voir tous les points de vente" hidden>⌖</button><button id="expand-map" type="button" aria-label="Agrandir la carte" aria-pressed="false" title="Agrandir la carte" hidden>⛶</button></div><div id="dealer-map" tabindex="-1" aria-label="Carte des points de vente Tiratiti autour de Liège"><p class="map-loading">La carte Mapbox nécessite votre accord. Les informations et le lien OpenStreetMap restent disponibles.</p></div></div></div><p class="map-notice" id="map-notice" role="status">Les disponibilités peuvent varier selon le point de vente.</p><a class="external-map" href="https://www.openstreetmap.org/#map=12/50.594/5.5758" target="_blank" rel="noopener">Ouvrir dans OpenStreetMap</a></div></section>

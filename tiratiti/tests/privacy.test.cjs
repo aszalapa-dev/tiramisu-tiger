@@ -118,13 +118,6 @@ test('information pages share the same date and footer format and describe the o
   assert.match(read('cookies.html'),/« Afficher la carte » dans la rubrique « Où nous trouver »/);
   assert.doesNotMatch(read('cookies.html'),/première visite|une bannière/);
 });
-test('all three packs show their respective weight beside the biscuit without extra navigation',()=>{
-  const home=fs.readFileSync(path.resolve(__dirname,'../index.html'),'utf8');
-  const flavors=home.match(/id="parfums"[\s\S]*?<\/section>/)[0];
-  const labels=[...flavors.matchAll(/<span>([^<]+) · <strong>(\d+)\s+g<\/strong><\/span>/g)];
-  assert.deepEqual(labels.map(m=>[m[1],m[2]]),[['BOUDOIRS','110'],['SPÉCULOS','135'],['PANE DI STELLE','120']]);
-  assert.doesNotMatch(flavors,/<a\s|€/);
-});
 test('dealer contact requires an explicit submission and never opens a mail app or saves fields locally', () => {
   const root = path.resolve(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'revendeurs.html'), 'utf8');

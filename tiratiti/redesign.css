@@ -80,7 +80,6 @@ footer{padding:45px 2.2% 22px;background:var(--deep-brown);color:var(--gold)}
 .flavor-card{display:flex;flex-direction:column}
 .card-copy{display:flex;flex-direction:column;flex:1;padding:25px 24px}
 .card-top{font-size:9px;gap:10px}
-.card-top strong{font-size:12px;line-height:0;white-space:nowrap}
 .card-copy h3{font-size:clamp(27px,2.4vw,36px)}
 .card-copy>p{font-size:14px;line-height:1.6;padding-bottom:8px}
 .special-art{background:var(--blue);color:var(--chocolate);padding:36px 16px;display:flex;flex-direction:column;justify-content:center;gap:23px}

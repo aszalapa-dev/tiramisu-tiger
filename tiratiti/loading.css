@@ -210,20 +210,6 @@
 #brand-intro .intro-track:not([aria-valuenow])::after {
   animation: intro-wait 1.15s ease-in-out infinite;
 }
-#brand-intro button {
-  position: absolute;
-  inset: auto max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  padding: 14px;
-  color: inherit;
-  background: transparent;
-  font: 600 14px/1.2 var(--body);
-  animation: intro-skip 140ms ease 180ms backwards;
-}
-@keyframes intro-skip { from { opacity: 0; } }
-#brand-intro button:focus-visible { outline-color: currentColor; }
 body[data-loading-state="ready"] #brand-intro { opacity: 0; pointer-events: none; }
 @keyframes intro-arrive {
   from { opacity: 0; transform: translateY(3%) scale(.96); }
