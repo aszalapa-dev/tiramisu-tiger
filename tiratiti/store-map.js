@@ -5,7 +5,6 @@
   if (!mapElement) return;
   const privacy = window.TiratitiPrivacy;
   const mapAllowed = () => privacy?.has('mapbox') === true;
-  let requestedByVisitor = false;
   // Positions des Carrefour tirées de leurs itinéraires. Pizza Roma : OpenStreetMap, bâtiment 853200591.
   const dealers = [
     { name: 'Hypermarché Carrefour Ans', address: 'Rue Jean Jaurès 33', city: '4430 Ans', coords: [5.529954, 50.6556486] },
@@ -45,7 +44,7 @@
     button.className = 'map-load';
     button.textContent = label;
     button.addEventListener('click', () => {
-      if (!mapAllowed()) { requestedByVisitor = true; privacy?.open(button); return; }
+      if (!mapAllowed()) { privacy?.open(button); return; }
       requestMap();
     });
     mapElement.append(button);
@@ -54,7 +53,7 @@
   mapElement.replaceChildren();
   const placeholder = document.createElement('p');
   placeholder.className = 'map-loading';
-  placeholder.textContent = mapAllowed() ? 'Retrouvez nos points de vente sur la carte.' : 'Vous pouvez afficher la carte en autorisant son service. La liste des commerces reste accessible sans la carte.';
+  placeholder.textContent = mapAllowed() ? 'Retrouvez nos points de vente sur la carte.' : 'Les adresses sont disponibles dans la liste. La carte interactive utilise Mapbox et nécessite votre accord.';
   mapElement.append(placeholder);
   let loadButton = addLoadButton('Afficher la carte');
   let resources, pending, map, started = false, observer;
@@ -128,15 +127,16 @@
       if (nearMap && !document.hidden && !started && !pending) requestMap();
     }, 180);
   }
-  document.addEventListener('tiratiti-privacy-change', () => {
+  document.addEventListener('tiratiti-privacy-change', event => {
     if (!mapAllowed()) {
-      cancelAutomatic(); requestedByVisitor = false;
+      cancelAutomatic();
       cards.forEach(card => { card.disabled = true; });
       if (map) { map.remove(); map = null; started = false; }
       return;
     }
     loadButton.textContent = 'Afficher la carte';
-    if (requestedByVisitor) { requestedByVisitor = false; requestMap(); }
+    // Only a choice made from this button should override data saving.
+    if (event.detail?.trigger === loadButton) requestMap();
     else scheduleAutomatic();
   });
   if ('IntersectionObserver' in window && !economicalConnection) {

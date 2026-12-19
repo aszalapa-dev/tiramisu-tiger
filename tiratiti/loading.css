@@ -179,7 +179,7 @@
   display: grid;
   place-items: center;
   background: var(--chocolate);
-  color: #fffaf0;
+  color: var(--ivory);
   touch-action: pan-y pinch-zoom;
   transition: opacity 230ms ease;
 }
@@ -196,13 +196,13 @@
   width: 80%;
   border-radius: 2px;
   overflow: hidden;
-  background: rgb(255 250 240 / 24%);
+  background: rgb(240 239 238 / 24%);
 }
 #brand-intro .intro-track::after {
   content: "";
   position: absolute;
   inset: 0;
-  background: currentColor;
+  background: var(--blue);
   transform-origin: left;
   transform: scaleX(var(--progress,0));
   transition: transform 110ms linear;

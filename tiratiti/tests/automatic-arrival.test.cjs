@@ -382,6 +382,8 @@ test('the full-screen intro uses the same opaque chocolate as the scene and Safa
   assert.match(read('redesign.css'),/--chocolate:\s*#2b1611/);
   const css=read('loading.css').match(/#brand-intro:not\(\[hidden\]\)\s*\{([^}]+)\}/)[1];
   assert.match(css,/background:\s*var\(--chocolate\)\s*;/);
+  assert.match(css,/color:\s*var\(--ivory\)/);
+  assert.match(read('loading.css'),/#brand-intro \.intro-track::after\s*\{[^}]*background:\s*var\(--blue\)/);
   assert.doesNotMatch(css,/gradient|#741820|#922a24/);
 });
 

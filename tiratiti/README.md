@@ -51,12 +51,12 @@ Sous PowerShell, `npm.cmd` peut être utilisé à la place de `npm`.
 - `assets/hero-hd-video/`, `assets/hero-hd/` et `assets/hero-hd-sd/` contiennent les flux et les images de l’accueil.
 - `assets/rendered-one-turn/` : images et manifeste du repli ordinateur.
 - `assets/rendered-one-turn-mobile/` : mêmes poses et matériaux, adaptées au téléphone.
-- `home-map.css`, `store-map.js` : carte et liste des commerces ; la carte attend l’approche de sa section.
+- `home-map.css`, `store-map.js` et `privacy.js` gèrent la liste des commerces et la carte. La fenêtre de choix s’ouvre uniquement via « Afficher la carte » ou « Gérer mes cookies ». L’introduction ne la déclenche pas.
 - `revendeurs.html`, `revendeurs.css`, `revendeurs.js` : page professionnelle, avec navigation et pied de page communs.
 - `tests/` : tests automatisés, exclus du site publié.
 - `public-files.json`, `build.cjs` : liste explicite des fichiers publiés et préparation de `dist`.
 
-Les polices du premier écran et les visuels sont locaux. Les polices complémentaires viennent de Google Fonts ; la carte utilise Mapbox lorsqu’un jeton public est configuré. La carte affiche les quatre magasins Carrefour livrés par Tiratiti. Aucun service de paiement n’est configuré.
+Les polices et les visuels sont locaux. La liste des points de vente reste accessible sans la carte. Mapbox ne se charge qu’avec l’accord du visiteur et un jeton public configuré. Aucun service de paiement n’est configuré.
 
 Le formulaire « Devenir revendeur » transmet les demandes à `info@tiratiti.be` via Web3Forms. Le visiteur reste sur la page et peut réessayer sans tout ressaisir si l’envoi échoue. Le lien pour les événements ouvre toujours sa messagerie.
 
